@@ -108,6 +108,12 @@ Because the email must be verified, only the person who owns an invited address 
 
 Android signs in through a browser tab. See [Android](#android).
 
+Cognito may be replaced by Android's native account picker, depending on the sign-in test in milestone 3. To keep that change small:
+
+- Users have their own Sprout ID. The Cognito ID is only a linked field.
+- Cognito code stays in one place in each app.
+- Cognito-only features, such as groups and triggers, are not used.
+
 ## Hosting
 
 ```mermaid
@@ -181,8 +187,9 @@ Each milestone is delivered as one or more pull requests.
    *Done when a pull request runs every check.*
 2. **API:** domain, slices, EF migrations and allowlist, running locally.
    *Done when the ported tests pass against real Postgres.*
-3. **Dev environment:** AWS accounts, Terraform, Cognito, Neon, sample lists.
-   *Done when an approved Google account can load the sample lists from the dev API.*
+3. **Dev environment:** AWS accounts, Terraform, Cognito, Neon, sample lists, and an Android sign-in test.
+   The test is a bare Android app that only signs in through Cognito on dev, tried on a real phone.
+   *Done when an approved Google account can load the sample lists from the dev API, and the choice between Cognito and the native picker is made.*
 4. **Web app:** ported screens, Google sign-in, "not approved" screen, privacy page, account deletion.
    *Done when prod is live at `sprout.franciscoherrera.me` with alerts running, and a manual backup has been restored once as a test.*
 5. **Android app:** all screens, offline reading, Play internal testing.
@@ -195,7 +202,7 @@ These need account access or payment, so they cannot be automated:
 - [x] Create the Neon project: [setup/neon.md](setup/neon.md)
 - [ ] Register for Play Console: $25, plus ID and Android device checks
 - [x] Install the .NET 10 SDK
-- [ ] Install a JDK and Android Studio
+- [x] Install Android Studio, which includes a JDK
 - [ ] Create the SonarQube Cloud organization from GitHub
 - [ ] Create the AWS Organization and the two member accounts
 - [ ] Create a Google OAuth client for each environment
