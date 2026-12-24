@@ -23,7 +23,6 @@ Nothing is installed yet. This is the planned set from [plan.md](plan.md).
 |---|---|
 | EF Core, Npgsql | Database access and migrations |
 | FluentValidation | Command validation |
-| Scrutor | Handler registration and decorators |
 | Serilog | Structured logging |
 | Scalar | API reference page in development |
 | Amazon.Lambda.AspNetCoreServer.Hosting | Running ASP.NET Core on Lambda |

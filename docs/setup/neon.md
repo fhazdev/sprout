@@ -5,7 +5,7 @@ This creates one Neon project with two branches:
 | Branch | Used by | Contains |
 |---|---|---|
 | `production` | Prod | Real data |
-| `dev` | Dev | The same tables, filled with sample data |
+| `dev` | Dev | The same tables, but no data. Sample lists are added in milestone 3 |
 
 Each branch gets two database roles. `sprout_owner` runs migrations, and `sprout_app` is the limited role the API uses.
 
@@ -99,12 +99,27 @@ SELECT rolname FROM pg_roles WHERE rolname LIKE 'sprout_%';
 
 It should list `sprout_app` and `sprout_owner`. There are no tables yet, because the first migration creates them.
 
+## 7. Back up production
+
+Backups are manual. Neon's free plan can only restore the last 6 hours, so data lost before that is gone unless you have a backup.
+
+Back up before any migration that changes or removes data, and about once a month.
+
+**Before a migration:** in the Neon Console, open **Backup & Restore** on the `production` branch and click **Create snapshot**. The free plan keeps one manual snapshot, so delete the old one first.
+
+**To keep a copy outside Neon:** use `pg_dump` with the **Prod migrations** connection, in the `postgresql://` format Neon shows. With Docker running, open a terminal in a private folder outside this repo:
+
+```powershell
+docker run --rm -v "${PWD}:/backup" postgres:18 pg_dump -Fc -v -d "<connection string>" -f /backup/sprout-YYYY-MM-DD.dump
+```
+
+The file contains real data, so never commit it. `.gitignore` blocks `*.dump` files as a safety net.
+
 ## Good to know
 
 - **Schema changes reach both branches through migrations.** Don't rely on `dev` picking up changes made on `production`.
 - **Never restore `dev` from `production`.** A restore copies the data as well as the tables.
 - **Free plan limits are shared by both branches:** 100 compute hours a month and 1 GB of storage. If the compute hours run out, both databases stop until the next month.
 - **Databases sleep after 5 minutes idle,** so the first request after a break is slower. This can't be turned off on the free plan.
-- **Restores only go back 6 hours.** Sprout's own nightly backup covers anything older, once milestone 4 is done.
 
 Neon docs: [schema-only branches](https://neon.com/docs/guides/branching-schema-only), [roles](https://neon.com/docs/manage/roles), [plan limits](https://neon.com/docs/introduction/plans)

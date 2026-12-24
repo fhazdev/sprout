@@ -86,7 +86,8 @@ public interface IQueryHandler<in TQuery, TResult> where TQuery : IQuery<TResult
 - **Queries** project straight to response models with no change tracking. They never return or modify entities.
 - **Endpoints** inject the handler they need, so you can navigate from an endpoint directly to its code.
 - **Handlers do not call other handlers.** Logic shared by slices moves to the domain or a small Application service.
-- **Validation and logging** are decorators around the handlers, registered with Scrutor. Logging wraps every handler, and validation wraps commands.
+- **Validation and logging** are decorators around the handlers. Logging wraps every handler, and validation wraps commands.
+- **Registration is explicit,** using the built-in dependency injection. Each feature lists its handlers through small helpers such as `AddCommandHandler<TCommand, TResult, THandler>()`, which also apply the decorators. A test checks that no handler was missed.
 
 ## Sign-in and access
 
@@ -105,7 +106,7 @@ Allowlist rules:
 
 Because the email must be verified, only the person who owns an invited address can accept the invitation.
 
-The Android app signs in through a browser tab, because Cognito uses a redirect. It does not show Google's native account picker.
+Android signs in through a browser tab. See [Android](#android).
 
 ## Hosting
 
@@ -156,6 +157,10 @@ Neon is created by hand, following [setup/neon.md](setup/neon.md). Its Terraform
 - Application ID: `me.franciscoherrera.sprout`. It cannot change after the first Play upload. Dev builds add `.dev` and install alongside.
 - Lists are cached for reading offline. Changes need a connection.
 - The API client is generated from the OpenAPI document, as is the web app's.
+- Sign-in opens a browser tab, because Cognito uses a redirect. It goes straight to Google, and does not show Android's native account picker.
+- Android has its own Cognito app client, with a 90-day session. Cognito counts from the first sign-in, so people sign in again every 90 days.
+- If a session cannot be refreshed because the phone is offline, the app keeps showing cached lists and does not sign the user out.
+- Signing out also clears the cached lists.
 - Release goes to the Play internal testing track. The rule requiring 12 testers for 14 days applies only to production release.
 
 ## Risks
@@ -164,7 +169,7 @@ Neon is created by hand, following [setup/neon.md](setup/neon.md). Its Terraform
 |---|---|
 | Slow first request, because Lambda and Neon both sleep when idle | Measure on dev first. Consider SnapStart, which costs extra on .NET |
 | Dev and prod share Neon's free 100 compute hours a month | Refresh when the app gains focus, with no background polling |
-| Neon's free plan only restores the last 6 hours and has no scheduled backups | Nightly `pg_dump` to a private S3 bucket, and a tested restore |
+| Neon's free plan only restores the last 6 hours and has no scheduled backups | Manual backups, following [setup/neon.md](setup/neon.md#7-back-up-production) |
 | Unexpected AWS cost | Budget alert in each account and API throttling |
 | Play Console identity checks can be slow | Register during milestone 1 |
 
@@ -176,10 +181,10 @@ Each milestone is delivered as one or more pull requests.
    *Done when a pull request runs every check.*
 2. **API:** domain, slices, EF migrations and allowlist, running locally.
    *Done when the ported tests pass against real Postgres.*
-3. **Dev environment:** AWS accounts, Terraform, Cognito, Neon.
-   *Done when an approved Google account can call the dev API.*
+3. **Dev environment:** AWS accounts, Terraform, Cognito, Neon, sample lists.
+   *Done when an approved Google account can load the sample lists from the dev API.*
 4. **Web app:** ported screens, Google sign-in, "not approved" screen, privacy page, account deletion.
-   *Done when prod is live at `sprout.franciscoherrera.me` with backups and alerts running.*
+   *Done when prod is live at `sprout.franciscoherrera.me` with alerts running, and a manual backup has been restored once as a test.*
 5. **Android app:** all screens, offline reading, Play internal testing.
    *Done when the app installs from the Play internal testing link.*
 
@@ -187,9 +192,10 @@ Each milestone is delivered as one or more pull requests.
 
 These need account access or payment, so they cannot be automated:
 
-- [ ] Create the Neon project: [setup/neon.md](setup/neon.md)
+- [x] Create the Neon project: [setup/neon.md](setup/neon.md)
 - [ ] Register for Play Console: $25, plus ID and Android device checks
-- [ ] Install the .NET 10 SDK, a JDK and Android Studio
+- [x] Install the .NET 10 SDK
+- [ ] Install a JDK and Android Studio
 - [ ] Create the SonarQube Cloud organization from GitHub
 - [ ] Create the AWS Organization and the two member accounts
 - [ ] Create a Google OAuth client for each environment
