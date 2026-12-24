@@ -150,7 +150,7 @@ Neon is created by hand, following [setup/neon.md](setup/neon.md). Its Terraform
 - **One build for both environments:** the web app loads its settings from a `config.json` file at runtime.
 - **AWS access:** GitHub Actions signs in with OIDC, so no AWS keys are stored.
 - **Migrations:** an EF migration bundle runs before each deploy. Every migration must also work with the previous API version, which is still serving traffic at that point.
-- **Automated code review:** to be decided.
+- **Automated code review:** GitHub Copilot reviews each pull request once. Its comments are advice and do not block merging.
 
 ## Android
 

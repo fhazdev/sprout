@@ -14,7 +14,7 @@ Nothing is installed yet. This is the planned set from [plan.md](plan.md).
 | Google Play Console | Android internal testing |
 | Google Fonts | Caprasimo and Figtree |
 | Cloudflare | DNS for `franciscoherrera.me` |
-| GitHub | Code, pull requests, Actions |
+| GitHub | Code, pull requests, Actions, Copilot code review |
 | SonarQube Cloud | Code quality checks |
 
 ## API
