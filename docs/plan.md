@@ -1,0 +1,196 @@
+# Sprout plan
+
+Sprout is an app for shared todo lists. A list has a **type**, and the type owns an ordered set of **categories**. That order is the sort for every list of the type, so re-ordering categories once re-groups every list at once.
+
+This is a rebuild of [todo-app](https://github.com/fhazdev/todo-app) on a serverless AWS stack, with a native Android app added. The domain rules, API behaviour, tests, web screens and design are ported. Sign-in, migrations and hosting are replaced.
+
+## Decisions
+
+| Area | Decision |
+|---|---|
+| Repo | Public monorepo, MIT licence |
+| API | .NET 10 REST API, minimal APIs, under `/api/v1` |
+| Architecture | Vertical slices inside Clean Architecture, CQRS without MediatR |
+| Data | Postgres, EF Core 10 code-first migrations |
+| Sign-in | Google only, through Amazon Cognito |
+| Access | Allowlist, enforced by the API |
+| Web | React 19, TypeScript, Vite, Tailwind 4, TanStack Query, Biome, Vitest |
+| Android | Kotlin, Jetpack Compose, Room for offline reading |
+| Hosting | AWS `us-west-2`, separate dev and prod accounts, Terraform |
+| Database hosting | Neon: `production` branch, plus a schema-only `dev` branch |
+| Domains | `sprout.franciscoherrera.me`, `sprout-dev.franciscoherrera.me` |
+| Delivery | Every change goes through a pull request |
+| Code quality | SonarQube Cloud, free plan |
+
+```
+api/       .NET solution
+web/       React app
+mobile/    Android app
+infra/     Terraform
+docs/      this plan, setup guides, dependency list
+design/    Organic design system and reference screens
+```
+
+## API architecture
+
+Clean Architecture sets which project may depend on which. Vertical slices set how code is organised inside them: by use case, not by technical type.
+
+```
+api/
+  src/
+    Sprout.Domain/            entities and rules, no dependencies
+    Sprout.Application/
+      Abstractions/           ICommand, IQuery, handlers, IAppDbContext, ICurrentUser
+      Decorators/             logging, validation
+      Features/
+        Items/
+          AddItem/            command, handler, validator, response
+          ToggleItem/
+        Lists/
+          GetList/            query, handler, response
+    Sprout.Infrastructure/    EF Core, migrations, Cognito
+    Sprout.Api/
+      Features/
+        Items/AddItem.cs      one endpoint per use case
+  tests/
+```
+
+Dependencies point inwards: `Api -> Infrastructure -> Application -> Domain`. Endpoints stay in `Sprout.Api` so that Application never references ASP.NET Core. The folder names match, so a slice is easy to follow across the two projects.
+
+### Commands and queries
+
+CQRS here means separate models for writing and reading. It needs a few interfaces and no library, as described in [Stop Conflating CQRS and MediatR](https://milanjovanovic.tech/blog/stop-conflating-cqrs-and-mediatr).
+
+```csharp
+public interface ICommand;
+public interface ICommand<TResult>;
+public interface IQuery<TResult>;
+
+public interface ICommandHandler<in TCommand> where TCommand : ICommand
+{
+    Task Handle(TCommand command, CancellationToken ct = default);
+}
+
+public interface ICommandHandler<in TCommand, TResult> where TCommand : ICommand<TResult>
+{
+    Task<TResult> Handle(TCommand command, CancellationToken ct = default);
+}
+
+public interface IQueryHandler<in TQuery, TResult> where TQuery : IQuery<TResult>
+{
+    Task<TResult> Handle(TQuery query, CancellationToken ct = default);
+}
+```
+
+- **Commands** load domain entities, apply rules and save.
+- **Queries** project straight to response models with no change tracking. They never return or modify entities.
+- **Endpoints** inject the handler they need, so you can navigate from an endpoint directly to its code.
+- **Handlers do not call other handlers.** Logic shared by slices moves to the domain or a small Application service.
+- **Validation and logging** are decorators around the handlers, registered with Scrutor. Logging wraps every handler, and validation wraps commands.
+
+## Sign-in and access
+
+1. The app sends the user to Google through Cognito, using the authorization code flow with PKCE.
+2. API Gateway checks the Cognito access token on each request.
+3. On first sign-in, the API gets the email from Cognito. It must be verified and on the allowlist before an account is created.
+4. Anyone else gets a 403 with the code `not_approved`, and the app shows a "not approved" screen.
+
+Allowlist rules:
+
+- Approved emails live in an `approved_emails` table.
+- The app owner's email comes from configuration and is never committed. The owner is always approved.
+- When the app owner invites someone to a list, that person is approved automatically.
+- Other people can only invite emails that are already approved.
+- The API checks approval on every request, so removing someone takes effect immediately.
+
+Because the email must be verified, only the person who owns an invited address can accept the invitation.
+
+The Android app signs in through a browser tab, because Cognito uses a redirect. It does not show Google's native account picker.
+
+## Hosting
+
+```mermaid
+flowchart LR
+    U[Web and Android] --> CF[CloudFront]
+    CF -->|"/*"| S3[S3: web app]
+    CF -->|"/api/*"| GW[API Gateway HTTP API]
+    GW --> L[Lambda: .NET 10 API]
+    L --> N[(Neon Postgres)]
+    U -->|sign in| C[Cognito]
+    C --> G[Google]
+```
+
+- **Accounts:** the existing AWS account manages an AWS Organization with two member accounts, `sprout-dev` and `sprout-prod`.
+- **Tags:** every resource gets `Project=Sprout`, `Environment` and `ManagedBy=Terraform` from the provider's default tags. Log groups are created in Terraform so that they are tagged too.
+- **Region:** everything runs in `us-west-2`, except CloudFront certificates, which AWS requires in `us-east-1`.
+- **DNS:** stays on Cloudflare. Each environment needs one CNAME to CloudFront, set to DNS only, and one to validate its certificate.
+- **Secrets:** held in SSM Parameter Store and kept out of Terraform state.
+- **No VPC:** Neon is reached over TLS, which avoids paying for a NAT gateway.
+- **Page routing:** a CloudFront Function serves the web app's routes. CloudFront's custom error pages would replace the API's real 404s with the home page.
+
+## Environments
+
+| | Local | Dev | Prod |
+|---|---|---|---|
+| Web and API | Vite and `dotnet run` | AWS `sprout-dev` | AWS `sprout-prod` |
+| Database | Postgres 18 in Docker | Neon `dev` | Neon `production` |
+| Sign-in | Dev Cognito pool | Dev Cognito pool | Prod Cognito pool |
+| Data | Sample lists | Sample lists | Real lists |
+
+Neon is created by hand, following [setup/neon.md](setup/neon.md). Its Terraform provider is in beta, and a bad plan could replace the production database.
+
+## Delivery
+
+1. **Pull request:** build, tests, Biome, SonarQube and a Terraform plan. All must pass before merging.
+2. **Merge to `main`:** deploys to dev.
+3. **Prod:** promotes the same build after manual approval in GitHub.
+
+- **Branch rules:** `main` rejects direct pushes, force pushes and deletion. No approving review is required, because GitHub does not let authors approve their own pull requests.
+- **One build for both environments:** the web app loads its settings from a `config.json` file at runtime.
+- **AWS access:** GitHub Actions signs in with OIDC, so no AWS keys are stored.
+- **Migrations:** an EF migration bundle runs before each deploy. Every migration must also work with the previous API version, which is still serving traffic at that point.
+- **Automated code review:** to be decided.
+
+## Android
+
+- Application ID: `me.franciscoherrera.sprout`. It cannot change after the first Play upload. Dev builds add `.dev` and install alongside.
+- Lists are cached for reading offline. Changes need a connection.
+- The API client is generated from the OpenAPI document, as is the web app's.
+- Release goes to the Play internal testing track. The rule requiring 12 testers for 14 days applies only to production release.
+
+## Risks
+
+| Risk | Plan |
+|---|---|
+| Slow first request, because Lambda and Neon both sleep when idle | Measure on dev first. Consider SnapStart, which costs extra on .NET |
+| Dev and prod share Neon's free 100 compute hours a month | Refresh when the app gains focus, with no background polling |
+| Neon's free plan only restores the last 6 hours and has no scheduled backups | Nightly `pg_dump` to a private S3 bucket, and a tested restore |
+| Unexpected AWS cost | Budget alert in each account and API throttling |
+| Play Console identity checks can be slow | Register during milestone 1 |
+
+## Milestones
+
+Each milestone is delivered as one or more pull requests.
+
+1. **Foundations:** repo layout, CI, SonarQube, branch rules, local Postgres.
+   *Done when a pull request runs every check.*
+2. **API:** domain, slices, EF migrations and allowlist, running locally.
+   *Done when the ported tests pass against real Postgres.*
+3. **Dev environment:** AWS accounts, Terraform, Cognito, Neon.
+   *Done when an approved Google account can call the dev API.*
+4. **Web app:** ported screens, Google sign-in, "not approved" screen, privacy page, account deletion.
+   *Done when prod is live at `sprout.franciscoherrera.me` with backups and alerts running.*
+5. **Android app:** all screens, offline reading, Play internal testing.
+   *Done when the app installs from the Play internal testing link.*
+
+## Manual setup
+
+These need account access or payment, so they cannot be automated:
+
+- [ ] Create the Neon project: [setup/neon.md](setup/neon.md)
+- [ ] Register for Play Console: $25, plus ID and Android device checks
+- [ ] Install the .NET 10 SDK, a JDK and Android Studio
+- [ ] Create the SonarQube Cloud organization from GitHub
+- [ ] Create the AWS Organization and the two member accounts
+- [ ] Create a Google OAuth client for each environment
+- [ ] Add the Cloudflare DNS records

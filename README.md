@@ -1,7 +1,9 @@
 # Sprout
 
-> Status: just started. This README sets out the design the app inherits; the
-> sections below it are placeholders to fill in as the project takes shape.
+Shared todo lists, where a list has a **type** and the type owns an ordered set of
+**categories**. Re-order the categories once and every list of that type re-groups.
+
+> Status: planned, not built yet. See the [plan](docs/plan.md).
 
 Sprout uses the same visual design as [todo-app](https://github.com/fhazdev/todo-app):
 the **Organic** design system. The app is mobile-first, laid out for a 412 × 892
@@ -57,7 +59,17 @@ Everything the design needs is in [`design/`](design/):
 
 ## Stack
 
-_To be decided._
+| | |
+|---|---|
+| API | .NET 10, EF Core, vertical slices with Clean Architecture |
+| Web | React 19, TypeScript, Vite, Tailwind 4 |
+| Android | Kotlin, Jetpack Compose |
+| Sign-in | Google, through Amazon Cognito |
+| Hosting | AWS Lambda and CloudFront, managed with Terraform |
+| Database | Neon Postgres |
+
+The reasons are in the [plan](docs/plan.md), and the full list is in
+[dependencies](docs/dependencies.md).
 
 ## Getting started
 
@@ -67,4 +79,13 @@ _To be written once there is something to run._
 
 ```
 design/      Organic design system and reference screens
+docs/        Plan, setup guides and dependency list
 ```
+
+## Contributing
+
+Every change goes through a pull request. Nothing is pushed directly to `main`.
+
+## Licence
+
+[MIT](LICENSE)
