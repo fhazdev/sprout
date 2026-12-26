@@ -1,0 +1,60 @@
+# External dependencies
+
+Everything Sprout relies on that is not in this repo. Update this list in the same pull request that adds or removes a dependency. Versions live in the package manifests.
+
+Nothing is installed yet. This is the planned set from [plan.md](plan.md).
+
+## Services
+
+| Service | Used for |
+|---|---|
+| AWS | Hosting: CloudFront, S3, API Gateway, Lambda, Cognito, SSM, CloudWatch, SNS, EventBridge Scheduler, Budgets |
+| Neon | Postgres for dev and prod |
+| Google Cloud | OAuth client for Google sign-in |
+| Google Play Console | Android internal testing |
+| Google Fonts | Caprasimo and Figtree |
+| Cloudflare | DNS for `franciscoherrera.me` |
+| GitHub | Code, pull requests, Actions, Copilot code review |
+| SonarQube Cloud | Code quality checks |
+
+## API
+
+| Package | Used for |
+|---|---|
+| EF Core, Npgsql | Database access and migrations |
+| FluentValidation | Command validation |
+| Serilog | Structured logging |
+| Scalar | API reference page in development |
+| Amazon.Lambda.AspNetCoreServer.Hosting | Running ASP.NET Core on Lambda |
+| AWS SDK for .NET (CloudWatch Logs, Budgets) | Daily telemetry job |
+| xUnit, Shouldly, NSubstitute | Tests |
+| ASP.NET Core Mvc.Testing, Testcontainers | API integration tests on real Postgres |
+
+## Web
+
+| Package | Used for |
+|---|---|
+| React, React Router | UI and routing |
+| TanStack Query | Server data and caching |
+| Tailwind CSS | Styling |
+| AWS Amplify (Auth only) | Cognito sign-in |
+| openapi-typescript | API types |
+| Vite, TypeScript, Biome | Build, types, linting |
+| Vitest, Testing Library | Component tests |
+| Playwright | End-to-end tests |
+
+## Android
+
+| Package | Used for |
+|---|---|
+| Jetpack Compose, Navigation | UI |
+| Room | Offline cache |
+| AWS Amplify (Auth only) | Cognito sign-in |
+| OpenAPI Generator | API client |
+
+## Tooling
+
+| Tool | Used for |
+|---|---|
+| Terraform | AWS infrastructure |
+| Docker | Local Postgres and tests |
