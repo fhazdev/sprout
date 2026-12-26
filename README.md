@@ -3,7 +3,7 @@
 Shared todo lists, where a list has a **type** and the type owns an ordered set of
 **categories**. Re-order the categories once and every list of that type re-groups.
 
-> Status: planned, not built yet. See the [plan](docs/plan.md).
+> Status: foundations only. The app itself is not built yet. See the [plan](docs/plan.md).
 
 Sprout uses the same visual design as [todo-app](https://github.com/fhazdev/todo-app):
 the **Organic** design system. The app is mobile-first, laid out for a 412 × 892
@@ -73,11 +73,33 @@ The reasons are in the [plan](docs/plan.md), and the full list is in
 
 ## Getting started
 
-_To be written once there is something to run._
+You need the .NET 10 SDK, Node 24 and Docker.
+
+```powershell
+docker compose up -d                          # Postgres on port 5434
+dotnet run --project api/src/Sprout.Api       # API on http://localhost:5080
+npm --prefix web install                      # first time only
+npm --prefix web run dev                      # web app on http://localhost:5173
+```
+
+The web app passes `/api` requests to the API, so open <http://localhost:5173>.
+
+### Checks
+
+```powershell
+cd api; dotnet format; dotnet test            # Docker must be running
+cd web; npm run format; npm run build; npm test
+cd infra; terraform fmt; terraform init -backend=false; terraform validate
+```
+
+GitHub Actions runs the same checks and SonarQube on every pull request.
 
 ## Layout
 
 ```
+api/         .NET API and its tests
+web/         React app
+infra/       Terraform
 design/      Organic design system and reference screens
 docs/        Plan, setup guides and dependency list
 ```

@@ -158,7 +158,7 @@ Neon is created by hand, following [setup/neon.md](setup/neon.md). Its Terraform
 
 - **Branch rules:** `main` rejects direct pushes, force pushes and deletion. No approving review is required, because GitHub does not let authors approve their own pull requests.
 - **One build for both environments:** the web app loads its settings from a `config.json` file at runtime.
-- **AWS access:** GitHub Actions signs in with OIDC, so no AWS keys are stored.
+- **No stored keys:** GitHub Actions signs in to AWS and SonarQube Cloud with OIDC.
 - **Migrations:** an EF migration bundle runs before each deploy. Every migration must also work with the previous API version, which is still serving traffic at that point.
 - **Automated code review:** GitHub Copilot reviews each pull request once. Its comments are advice and do not block merging.
 
@@ -313,7 +313,8 @@ These need account access or payment, so they cannot be automated:
 - [ ] Register for Play Console: $25, plus ID and Android device checks
 - [x] Install the .NET 10 SDK
 - [x] Install Android Studio, which includes a JDK
-- [ ] Create the SonarQube Cloud organization from GitHub
+- [x] Create the SonarQube Cloud organization from GitHub
+- [ ] In SonarQube Cloud, turn off automatic analysis and turn on secretless analysis for GitHub Actions
 - [ ] Create the AWS Organization and the two member accounts
 - [ ] Create a Google OAuth client for each environment
 - [ ] Add the Cloudflare DNS records

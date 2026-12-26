@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="../Sprout.Infrastructure/Sprout.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

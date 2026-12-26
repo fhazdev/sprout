@@ -1,0 +1,26 @@
+# Local Postgres. Same major version as Neon.
+#
+#   docker compose up -d
+# Not "sprout", which todo-app already uses for its own containers and data.
+name: sprout-monorepo
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: sprout
+      POSTGRES_PASSWORD: sprout
+      POSTGRES_DB: sprout
+    ports:
+      # Only reachable from this computer. 5434 avoids clashing with other local databases.
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sprout -d sprout"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  db-data:

@@ -1,0 +1,122 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  api:
+    name: API
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet format --verify-no-changes
+      - run: dotnet build --configuration Release
+      # Integration tests start their own Postgres in Docker.
+      - run: >-
+          dotnet test --no-build --configuration Release --results-directory TestResults
+          --coverage --coverage-output-format xml
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coverage-api
+          path: api/TestResults/**/*.xml
+          if-no-files-found: error
+          retention-days: 1
+
+  web:
+    name: Web
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: web/package.json
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npm run test:coverage
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coverage-web
+          path: web/coverage/lcov.info
+          if-no-files-found: error
+          retention-days: 1
+
+  infra:
+    name: Infrastructure
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ~1.15
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false
+      - run: terraform validate
+
+  sonarqube:
+    name: SonarQube
+    needs: [api, web]
+    # Pull requests from forks cannot sign in to SonarQube Cloud.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # Signs in to SonarQube Cloud, so no token is stored
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # SonarQube uses the history to find new code
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: actions/download-artifact@v8
+        with:
+          name: coverage-api
+          path: api/TestResults
+      - uses: actions/download-artifact@v8
+        with:
+          name: coverage-web
+          path: web/coverage
+      - run: dotnet tool install dotnet-sonarscanner --version 12.2.0 --tool-path "$RUNNER_TEMP/sonar"
+      - uses: SonarSource/sonarqube-auth-action@v1
+        with:
+          sonar-region: us
+      - name: Analyze
+        run: |
+          "$RUNNER_TEMP/sonar/dotnet-sonarscanner" begin \
+            /k:fhazdev_sprout /o:fhazdev /d:sonar.region=us \
+            /d:sonar.projectBaseDir="$GITHUB_WORKSPACE" \
+            /d:sonar.exclusions="design/**" \
+            /d:sonar.coverage.exclusions="web/src/main.tsx,web/vite.config.ts,infra/**" \
+            /d:sonar.cs.vscoveragexml.reportsPaths="$GITHUB_WORKSPACE/api/TestResults/**/*.xml" \
+            /d:sonar.javascript.lcov.reportPaths="$GITHUB_WORKSPACE/web/coverage/lcov.info" \
+            /d:sonar.qualitygate.wait=true
+          dotnet build api/Sprout.slnx --configuration Release
+          "$RUNNER_TEMP/sonar/dotnet-sonarscanner" end
