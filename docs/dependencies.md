@@ -8,7 +8,7 @@ Nothing is installed yet. This is the planned set from [plan.md](plan.md).
 
 | Service | Used for |
 |---|---|
-| AWS | Hosting: CloudFront, S3, API Gateway, Lambda, Cognito, SSM, CloudWatch |
+| AWS | Hosting: CloudFront, S3, API Gateway, Lambda, Cognito, SSM, CloudWatch, SNS, EventBridge Scheduler, Budgets |
 | Neon | Postgres for dev and prod |
 | Google Cloud | OAuth client for Google sign-in |
 | Google Play Console | Android internal testing |
@@ -26,6 +26,7 @@ Nothing is installed yet. This is the planned set from [plan.md](plan.md).
 | Serilog | Structured logging |
 | Scalar | API reference page in development |
 | Amazon.Lambda.AspNetCoreServer.Hosting | Running ASP.NET Core on Lambda |
+| AWS SDK for .NET (CloudWatch Logs, Budgets) | Daily telemetry job |
 | xUnit, Shouldly, NSubstitute, Testcontainers | Tests |
 
 ## Web

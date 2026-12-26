@@ -115,11 +115,22 @@ docker run --rm -v "${PWD}:/backup" postgres:18 pg_dump -Fc -v -d "<connection s
 
 The file contains real data, so never commit it. `.gitignore` blocks `*.dump` files as a safety net.
 
+## 8. Create an API key for usage figures
+
+Do this in milestone 4. The telemetry page uses the key to show compute hours and storage.
+
+1. In the Neon Console, open the organization's **Settings**, then **API keys**.
+2. Click **Create new**, select **Project-scoped** and choose `sprout`. Don't use a personal or organization key, because those can reach every project.
+3. Save it in your password manager. It is shown only once.
+
+The key cannot delete the project, but it can change what is inside it, so treat it like a database password.
+
 ## Good to know
 
+- **Neon emails you** when the project reaches 80% and 100% of a free plan limit.
 - **Schema changes reach both branches through migrations.** Don't rely on `dev` picking up changes made on `production`.
 - **Never restore `dev` from `production`.** A restore copies the data as well as the tables.
 - **Free plan limits are shared by both branches:** 100 compute hours a month and 1 GB of storage. If the compute hours run out, both databases stop until the next month.
 - **Databases sleep after 5 minutes idle,** so the first request after a break is slower. This can't be turned off on the free plan.
 
-Neon docs: [schema-only branches](https://neon.com/docs/guides/branching-schema-only), [roles](https://neon.com/docs/manage/roles), [plan limits](https://neon.com/docs/introduction/plans)
+Neon docs: [schema-only branches](https://neon.com/docs/guides/branching-schema-only), [roles](https://neon.com/docs/manage/roles), [plan limits](https://neon.com/docs/introduction/plans), [API keys](https://neon.com/docs/manage/api-keys)
