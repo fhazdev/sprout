@@ -1,0 +1,33 @@
+using System.Net.Mail;
+using Microsoft.AspNetCore.Authorization;
+using Sprout.Application.Features.Access;
+
+namespace Sprout.Api.Access;
+
+internal static class AccessServices
+{
+    /// <summary>
+    /// Every endpoint needs an approved account, unless it says otherwise. RequireAuthorization() asks only for a
+    /// signed-in caller, and AllowAnonymous() asks for nothing.
+    /// </summary>
+    public static IServiceCollection AddAccess(this IServiceCollection services)
+    {
+        services.AddOptions<AccessOptions>()
+            .BindConfiguration("Access")
+            .Validate(
+                options => MailAddress.TryCreate(options.OwnerEmail, out _),
+                "Set Access:OwnerEmail to the app owner's email address.")
+            .ValidateOnStart();
+
+        services.AddScoped<CurrentUser>();
+        services.AddScoped<ICurrentUser>(provider => provider.GetRequiredService<CurrentUser>());
+        services.AddScoped<IAuthorizationHandler, ApprovedAccountHandler>();
+        services.AddAuthorizationBuilder()
+            .SetFallbackPolicy(new AuthorizationPolicyBuilder()
+                .RequireAuthenticatedUser()
+                .AddRequirements(new ApprovedAccountRequirement())
+                .Build());
+
+        return services;
+    }
+}

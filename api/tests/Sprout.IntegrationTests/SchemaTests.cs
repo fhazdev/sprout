@@ -46,7 +46,7 @@ public sealed class SchemaTests : IAsyncLifetime
     {
         var milk = _list.AddItem("Milk", Produce.Id, new DateOnly(2027, 1, 15), _owner.Id);
         milk.SetQuantity(3);
-        milk.Toggle(_owner.Id);
+        milk.SetCompleted(true, _owner.Id);
         _list.AddItem("Stamps", null, null, _owner.Id);
         var friend = _list.Invite("nina@example.com");
         friend.Accept(_friend.Id);
@@ -98,7 +98,7 @@ public sealed class SchemaTests : IAsyncLifetime
         // They also added and ticked an item on the owner's list.
         _list.Invite("nina@example.com").Accept(_friend.Id);
         var shared = _list.AddItem("Milk", null, null, _friend.Id);
-        shared.Toggle(_friend.Id);
+        shared.SetCompleted(true, _friend.Id);
         await SaveAndForgetAsync();
 
         await _db.Users.Where(user => user.Id == _friend.Id).ExecuteDeleteAsync(Ct);

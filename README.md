@@ -3,7 +3,7 @@
 Shared todo lists, where a list has a **type** and the type owns an ordered set of
 **categories**. Re-order the categories once and every list of that type re-groups.
 
-> Status: in progress. The domain and database are built, but there are no app features yet. See the [plan](docs/plan.md).
+> Status: in progress. The API works for lists, items, sharing and list types, but only its tests can sign in until the dev environment exists. There is no app to use yet. See the [plan](docs/plan.md).
 
 Sprout uses the same visual design as [todo-app](https://github.com/fhazdev/todo-app):
 the **Organic** design system. The app is mobile-first, laid out for a 412 × 892

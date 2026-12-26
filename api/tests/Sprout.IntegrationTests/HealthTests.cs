@@ -12,7 +12,7 @@ public sealed class HealthTests(SproutApi api)
         var response = await api.CreateClient().GetAsync("/api/v1/health", TestContext.Current.CancellationToken);
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        var body = await response.Content.ReadFromJsonAsync<GetHealth.Response>(TestContext.Current.CancellationToken);
-        body.ShouldBe(new GetHealth.Response("ok"));
+        var body = await response.Content.ReadFromJsonAsync<HealthResponse>(TestContext.Current.CancellationToken);
+        body.ShouldBe(new HealthResponse("ok"));
     }
 }

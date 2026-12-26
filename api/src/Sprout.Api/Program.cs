@@ -1,13 +1,42 @@
-using Sprout.Api.Features.Health;
+using System.Text.Json.Serialization;
+using Scalar.AspNetCore;
+using Sprout.Api.Access;
+using Sprout.Api.Errors;
+using Sprout.Api.Features;
+using Sprout.Application;
 using Sprout.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddInfrastructure();
+builder.Services
+    .AddApplication()
+    .AddInfrastructure()
+    .AddAccess()
+    .AddErrorResponses()
+    .AddOpenApi();
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
+
+    // Without this, the OpenAPI document says that every number can also be text.
+    options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+
+    // Without this, leaving out "isCompleted" would untick an item.
+    options.SerializerOptions.RespectRequiredConstructorParameters = true;
+});
 
 var app = builder.Build();
 
-var api = app.MapGroup("/api/v1");
-api.MapGetHealth();
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapFeatures();
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi().AllowAnonymous();
+    app.MapScalarApiReference().AllowAnonymous();
+}
 
 await app.RunAsync();

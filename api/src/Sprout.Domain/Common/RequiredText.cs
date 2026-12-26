@@ -6,7 +6,8 @@ internal static class RequiredText
     /// <param name="what">What the text is for, starting a sentence, such as "A category name".</param>
     public static string Normalise(string? text, string what, int maxLength)
     {
-        var trimmed = text?.Trim() ?? string.Empty;
+        // Postgres cannot store a null character, which JSON allows.
+        var trimmed = text?.Replace("\0", "").Trim() ?? string.Empty;
 
         return trimmed.Length switch
         {

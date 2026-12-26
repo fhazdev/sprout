@@ -28,13 +28,23 @@ public sealed class User : Entity
 
         return new User
         {
-            SignInId = RequiredText.Normalise(signInId, "A sign-in id", MaxSignInIdLength),
+            SignInId = NormaliseSignInId(signInId),
             Email = normalised,
             DisplayName = string.IsNullOrWhiteSpace(displayName)
                 ? Shorten(normalised.Split('@')[0])
                 : Shorten(displayName.Trim()),
         };
     }
+
+    /// <summary>Links the account to a new id at the sign-in provider.</summary>
+    public void LinkSignIn(string signInId)
+    {
+        SignInId = NormaliseSignInId(signInId);
+        Touch();
+    }
+
+    private static string NormaliseSignInId(string? signInId) =>
+        RequiredText.Normalise(signInId, "A sign-in id", MaxSignInIdLength);
 
     // The name comes from Google, so a long one is shortened rather than refused.
     private static string Shorten(string name) =>
