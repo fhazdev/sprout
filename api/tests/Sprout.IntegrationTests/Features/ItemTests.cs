@@ -1,5 +1,7 @@
 using System.Net;
+using Microsoft.EntityFrameworkCore;
 using Sprout.Application.Features.Items;
+using Sprout.Domain.Lists;
 using Sprout.IntegrationTests.Support;
 
 namespace Sprout.IntegrationTests.Features;
@@ -54,6 +56,26 @@ public sealed class ItemTests(SproutApi api) : IAsyncLifetime
 
         Task<ItemResponse> SetCompletedAsync(bool isCompleted) =>
             _maya.SendAsync<ItemResponse>(HttpMethod.Put, $"{Path(item)}/completed", new { isCompleted });
+    }
+
+    [Fact]
+    public async Task When_two_people_tick_an_item_at_once_the_first_is_kept()
+    {
+        var nina = await api.NewMemberAsync();
+        await _maya.InviteAsync(_list, nina.Email);
+        var item = await _maya.AddItemAsync(_list, "Milk");
+        var path = $"{Path(item)}/completed";
+        var body = new { isCompleted = true };
+        api.BeforeSave.Once(
+            db => db.ChangeTracker.Entries<TodoItem>().Any(entry => entry.Entity.Id == item.Id),
+            () => nina.SendAsync(HttpMethod.Put, path, body));
+
+        await _maya.ShouldBeRefusedAsync(HttpStatusCode.Conflict, "conflict", HttpMethod.Put, path, body);
+
+        var ninaId = (await nina.SignInAsync()).Id;
+        await api.WithDbAsync(async db =>
+            (await db.TodoItems.SingleAsync(saved => saved.Id == item.Id, TestContext.Current.CancellationToken))
+                .CompletedBy.ShouldBe(ninaId));
     }
 
     [Fact]

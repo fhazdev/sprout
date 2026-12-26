@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -7,6 +8,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
 using Sprout.Application.Abstractions;
+using Sprout.Application.Errors;
 
 namespace Sprout.Infrastructure.SignIn;
 
@@ -24,6 +26,25 @@ internal sealed class CognitoSignIn(
     /// <summary>Access tokens hold no email, so this asks Cognito for it, using the caller's own token.</summary>
     public async Task<SignInProfile> GetProfileAsync(CancellationToken ct)
     {
+        try
+        {
+            var user = await GetUserInfoAsync(ct) ?? throw new SignInUnavailableException();
+            return new SignInProfile(user.Email, IsTrue(user.EmailVerified), user.Name);
+        }
+        catch (HttpRequestException exception) when (exception.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            throw new NotSignedInException();
+        }
+        catch (Exception exception) when (
+            exception is HttpRequestException or JsonException
+            || (exception is OperationCanceledException && !ct.IsCancellationRequested))
+        {
+            throw new SignInUnavailableException(exception);
+        }
+    }
+
+    private async Task<UserInfo?> GetUserInfoAsync(CancellationToken ct)
+    {
         var provider = await options.Get(JwtBearerDefaults.AuthenticationScheme)
             .ConfigurationManager!.GetConfigurationAsync(ct);
         using var request = new HttpRequestMessage(HttpMethod.Get, provider.UserInfoEndpoint);
@@ -32,9 +53,7 @@ internal sealed class CognitoSignIn(
 
         using var response = await http.SendAsync(request, ct);
         response.EnsureSuccessStatusCode();
-        var user = await response.Content.ReadFromJsonAsync<UserInfo>(ct);
-
-        return new SignInProfile(user!.Email, IsTrue(user.EmailVerified), user.Name);
+        return await response.Content.ReadFromJsonAsync<UserInfo>(ct);
     }
 
     /// <summary>Cognito sends this as text, although the standard says it is a boolean.</summary>

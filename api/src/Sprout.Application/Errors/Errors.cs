@@ -11,6 +11,13 @@ public sealed class ForbiddenException(string message) : Exception(message);
 /// <summary>The caller has signed in, but is not on the allowlist or has no account.</summary>
 public sealed class NotApprovedException() : Exception("This account has not been approved to use Sprout.");
 
+/// <summary>The sign-in provider no longer accepts the caller's token.</summary>
+public sealed class NotSignedInException() : Exception("Please sign in again.");
+
+/// <summary>The sign-in provider did not answer properly.</summary>
+public sealed class SignInUnavailableException(Exception? innerException = null)
+    : Exception("Signing in is not working at the moment. Try again shortly.", innerException);
+
 public sealed class ConflictException(string message, Exception? innerException = null)
     : Exception(message, innerException);
 

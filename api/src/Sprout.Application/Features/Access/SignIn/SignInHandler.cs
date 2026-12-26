@@ -8,11 +8,35 @@ internal sealed class SignInHandler(IAppDbContext db, ISignIn signIn, Allowlist 
 {
     public async Task<SignInResponse> Handle(SignInCommand command, CancellationToken ct = default)
     {
-        var user = await FindAsync(ct) ?? await CreateOrLinkAsync(ct);
+        var user = await FindAsync(ct);
+        if (user is null)
+        {
+            user = await CreateOrLinkAsync(ct);
+        }
+        else if (!await allowlist.IsApprovedAsync(user.Email, ct))
+        {
+            throw new NotApprovedException();
+        }
 
-        return await allowlist.IsApprovedAsync(user.Email, ct)
-            ? SignInResponse.From(user, allowlist.IsAppOwner(user.Email))
-            : throw new NotApprovedException();
+        // Checked every time, because an invitation can arrive while the account is being created.
+        await AcceptInvitationsAsync(user, ct);
+
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (ConflictException)
+        {
+            // An app can send its first two requests at once, so the other one may have created the account.
+            if (await FindAsync(ct) is not { } saved)
+            {
+                throw;
+            }
+
+            user = saved;
+        }
+
+        return SignInResponse.From(user, allowlist.IsAppOwner(user.Email));
     }
 
     private Task<User?> FindAsync(CancellationToken ct) =>
@@ -35,7 +59,6 @@ internal sealed class SignInHandler(IAppDbContext db, ISignIn signIn, Allowlist 
             user = User.Create(signIn.Id, email, profile.Name);
             db.Users.Add(user);
             db.ListTypes.AddRange(StarterTypes.For(user.Id));
-            await AcceptInvitationsAsync(user, ct);
         }
         else
         {
@@ -43,16 +66,7 @@ internal sealed class SignInHandler(IAppDbContext db, ISignIn signIn, Allowlist 
             user.LinkSignIn(signIn.Id);
         }
 
-        try
-        {
-            await db.SaveChangesAsync(ct);
-            return user;
-        }
-        catch (ConflictException)
-        {
-            // An app can send its first two requests at once. The other one created the account.
-            return await FindAsync(ct) ?? throw new NotApprovedException();
-        }
+        return user;
     }
 
     private async Task AcceptInvitationsAsync(User user, CancellationToken ct)

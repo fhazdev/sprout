@@ -23,6 +23,8 @@ public sealed class SproutApi : WebApplicationFactory<Program>, IAsyncLifetime
 
     public SignInProvider SignInProvider { get; } = new();
 
+    public BeforeSave BeforeSave { get; } = new();
+
     public async ValueTask InitializeAsync()
     {
         await _postgres.StartAsync();
@@ -87,6 +89,7 @@ public sealed class SproutApi : WebApplicationFactory<Program>, IAsyncLifetime
 
         builder.ConfigureTestServices(services =>
         {
+            services.ConfigureDbContext<AppDbContext>(options => options.AddInterceptors(BeforeSave));
             services.Configure<JwtBearerOptions>(
                 JwtBearerDefaults.AuthenticationScheme, options => options.BackchannelHttpHandler = SignInProvider);
             services.ConfigureHttpClientDefaults(client =>

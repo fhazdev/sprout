@@ -227,6 +227,7 @@ namespace Sprout.Infrastructure.Persistence.Migrations
                         .HasColumnName("due_on");
 
                     b.Property<bool>("IsCompleted")
+                        .IsConcurrencyToken()
                         .HasColumnType("boolean")
                         .HasColumnName("is_completed");
 

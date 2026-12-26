@@ -7,6 +7,8 @@ public interface ISignIn
     string Id { get; }
 
     /// <summary>Asks the provider for the caller's details. This is a network call.</summary>
+    /// <exception cref="NotSignedInException">The provider no longer accepts the caller's token.</exception>
+    /// <exception cref="SignInUnavailableException">The provider did not answer properly.</exception>
     Task<SignInProfile> GetProfileAsync(CancellationToken ct);
 }
 

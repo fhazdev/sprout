@@ -15,7 +15,7 @@ internal static class AccessServices
         services.AddOptions<AccessOptions>()
             .BindConfiguration("Access")
             .Validate(
-                options => MailAddress.TryCreate(options.OwnerEmail, out _),
+                options => IsPlainAddress(options.OwnerEmail),
                 "Set Access:OwnerEmail to the app owner's email address.")
             .ValidateOnStart();
 
@@ -30,4 +30,8 @@ internal static class AccessServices
 
         return services;
     }
+
+    /// <summary>Refuses a name with an address, such as "Maya &lt;maya@example.com&gt;", which would never match.</summary>
+    private static bool IsPlainAddress(string text) =>
+        MailAddress.TryCreate(text, out var parsed) && parsed.Address == text.Trim();
 }

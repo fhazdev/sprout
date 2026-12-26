@@ -18,6 +18,7 @@ public sealed class SignInProvider : HttpMessageHandler
     private static readonly RsaSecurityKey _key = new(RSA.Create(2048)) { KeyId = "test" };
 
     private readonly Dictionary<string, object> _users = [];
+    private readonly Dictionary<string, Func<HttpResponseMessage>> _failures = [];
     private readonly Lock _lock = new();
 
     /// <summary>Adds someone who can sign in. Cognito sends "email_verified" as text.</summary>
@@ -26,6 +27,15 @@ public sealed class SignInProvider : HttpMessageHandler
         lock (_lock)
         {
             _users[signInId] = new { sub = signInId, email, name, email_verified = emailVerified ?? "true" };
+        }
+    }
+
+    /// <summary>Makes the request for this person's details go wrong.</summary>
+    public void Fail(string signInId, Func<HttpResponseMessage> respond)
+    {
+        lock (_lock)
+        {
+            _failures[signInId] = respond;
         }
     }
 
@@ -64,15 +74,16 @@ public sealed class SignInProvider : HttpMessageHandler
                 userinfo_endpoint = $"{Authority}/user-info",
             }),
             $"{Authority}/keys" => Json(new { keys = new[] { PublicKey() } }),
-            $"{Authority}/user-info" => Json(UserFor(request.Headers.Authorization!.Parameter!)),
+            $"{Authority}/user-info" => UserFor(request.Headers.Authorization!.Parameter!),
             _ => new HttpResponseMessage(HttpStatusCode.NotFound),
         });
 
-    private object UserFor(string token)
+    private HttpResponseMessage UserFor(string token)
     {
+        var signInId = new JsonWebToken(token).Subject;
         lock (_lock)
         {
-            return _users[new JsonWebToken(token).Subject];
+            return _failures.TryGetValue(signInId, out var respond) ? respond() : Json(_users[signInId]);
         }
     }
 

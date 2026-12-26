@@ -4,9 +4,12 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Sprout.Application.Features.Lists.GetLists;
 using Sprout.Application.Features.ListTypes;
+using Sprout.Domain.Lists;
+using Sprout.Domain.Users;
 using Sprout.IntegrationTests.Support;
 
 namespace Sprout.IntegrationTests.Features;
@@ -169,6 +172,81 @@ public sealed partial class AccessTests(SproutApi api)
         (await owner.SignInAsync()).IsAppOwner.ShouldBeTrue();
         await owner.SendAsync(HttpMethod.Get, "lists");
     }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("owner")]
+    [InlineData("Francis Hale <owner@example.com>")]
+    public void The_api_does_not_start_without_a_plain_owner_address(string address)
+    {
+        using var other = api.WithWebHostBuilder(builder => builder.UseSetting("Access:OwnerEmail", address));
+
+        Should.Throw<OptionsValidationException>(() => other.CreateClient());
+    }
+
+    [Fact]
+    public async Task An_invitation_that_just_missed_the_first_sign_in_is_accepted_at_the_next()
+    {
+        var maya = await api.NewMemberAsync();
+        var list = await maya.CreateListAsync();
+        var nina = api.NewPerson();
+        await api.ApproveAsync(nina.Email);
+        api.BeforeSave.Once(db => IsNewAccount(db, nina), () => maya.InviteAsync(list, nina.Email));
+
+        await nina.SignInAsync();
+        (await maya.GetListAsync(list)).Members[1].Status.ShouldBe(MembershipStatus.Invited);
+
+        await nina.SignInAsync();
+        (await nina.GetListAsync(list)).MyRole.ShouldBe(ListRole.Editor);
+    }
+
+    [Fact]
+    public async Task An_invitation_withdrawn_during_the_first_sign_in_does_not_look_like_a_refusal()
+    {
+        var maya = await api.NewMemberAsync();
+        var list = await maya.CreateListAsync();
+        var nina = api.NewPerson();
+        await api.ApproveAsync(nina.Email);
+        var invitation = await maya.InviteAsync(list, nina.Email);
+        api.BeforeSave.Once(
+            db => IsNewAccount(db, nina),
+            () => maya.SendAsync(HttpMethod.Delete, $"lists/{list}/members/{invitation.Id}"));
+
+        await nina.ShouldBeRefusedAsync(HttpStatusCode.Conflict, "conflict", HttpMethod.Post, "sign-in");
+
+        await nina.SignInAsync();
+        (await nina.GetAsync<List<ListSummaryResponse>>("lists")).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_token_that_Cognito_no_longer_accepts_means_signing_in_again()
+    {
+        var person = api.NewPerson();
+        api.SignInProvider.Fail(person.SignInId, () => new HttpResponseMessage(HttpStatusCode.Unauthorized));
+
+        await person.ShouldBeRefusedAsync(HttpStatusCode.Unauthorized, "not_signed_in", HttpMethod.Post, "sign-in");
+    }
+
+    [Fact]
+    public async Task A_problem_at_Cognito_is_reported_as_one()
+    {
+        await ShouldBeUnavailableAsync(() => new HttpResponseMessage(HttpStatusCode.InternalServerError));
+        await ShouldBeUnavailableAsync(() => new HttpResponseMessage { Content = new StringContent("null") });
+        await ShouldBeUnavailableAsync(() => new HttpResponseMessage { Content = new StringContent("<html>") });
+        await ShouldBeUnavailableAsync(() => throw new HttpRequestException("No connection."));
+        await ShouldBeUnavailableAsync(() => throw new TaskCanceledException("Timed out."));
+
+        Task ShouldBeUnavailableAsync(Func<HttpResponseMessage> respond)
+        {
+            var person = api.NewPerson();
+            api.SignInProvider.Fail(person.SignInId, respond);
+            return person.ShouldBeRefusedAsync(
+                HttpStatusCode.ServiceUnavailable, "sign_in_unavailable", HttpMethod.Post, "sign-in");
+        }
+    }
+
+    private static bool IsNewAccount(DbContext db, Person person) =>
+        db.ChangeTracker.Entries<User>().Any(user => user.State == EntityState.Added && user.Entity.Email == person.Email);
 
     /// <summary>Every endpoint except health, with made-up ids. A new endpoint is covered without being added here.</summary>
     private List<(HttpMethod Method, string Path)> Endpoints()

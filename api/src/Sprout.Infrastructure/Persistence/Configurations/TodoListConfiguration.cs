@@ -33,6 +33,9 @@ internal sealed class TodoItemConfiguration : IEntityTypeConfiguration<TodoItem>
 
         builder.Property(item => item.Text).HasMaxLength(TodoItem.MaxTextLength);
 
+        // When two people tick an item at once, the second save is refused, so it keeps who ticked it first.
+        builder.Property(item => item.IsCompleted).IsConcurrencyToken();
+
         // The database refuses to delete a category in use. With Restrict, EF would first clear it from any items
         // it has loaded, and hide a missing step.
         builder.HasOne<Category>().WithMany()
