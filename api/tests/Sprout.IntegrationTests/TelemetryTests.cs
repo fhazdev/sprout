@@ -188,8 +188,8 @@ public sealed class TelemetryTests(SproutApi api)
         problem.Detail.ShouldBeNull();
         var lines = (await api.Logs.ForAsync(maya));
         lines.Count(line => line.Exception is InvalidOperationException).ShouldBe(1);
-        lines.Last().Level.ShouldBe(LogEventLevel.Error);
-        Describe(lines.Last()).ShouldBe("POST /api/v1/list-types 500 server_error");
+        lines[^1].Level.ShouldBe(LogEventLevel.Error);
+        Describe(lines[^1]).ShouldBe("POST /api/v1/list-types 500 server_error");
         lines.ShouldAllBe(line => !LogCapture.ToJson(line).Contains("Private type"));
     }
 

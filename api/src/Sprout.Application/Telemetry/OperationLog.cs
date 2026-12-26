@@ -41,9 +41,8 @@ public sealed class OperationLog(ILogger<OperationLog> logger)
         {
             Current = null;
             var elapsed = Stopwatch.GetElapsedTime(started) - (MeasuringTime - measuredBefore);
-            logger.LogInformation(
-                "{Operation} finished with {Outcome} in {Ms} ms",
-                name, outcome, Math.Round(elapsed.TotalMilliseconds, 1));
+            var ms = Math.Round(elapsed.TotalMilliseconds, 1);
+            logger.LogInformation("{Operation} finished with {Outcome} in {Ms} ms", name, outcome, ms);
         }
     }
 

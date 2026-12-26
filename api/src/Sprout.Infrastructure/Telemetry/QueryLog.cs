@@ -39,22 +39,23 @@ internal sealed class QueryLog(OperationLog operations, IOptions<TelemetryOption
         // The connection can only run one thing at a time, so this frees it for measuring.
         await reader.CloseAsync();
         var elapsed = Stopwatch.GetElapsedTime(_started);
+        var ms = Milliseconds(elapsed);
         var name = NameOf(command, _source);
 
         if (_source is not (CommandSource.LinqQuery or CommandSource.FromSqlQuery))
         {
             logger.LogInformation(
-                "{Query} changed {Rows} rows in {Ms} ms", name, reader.RecordsAffected, Milliseconds(elapsed));
+                "{Query} changed {Rows} rows in {Ms} ms", name, reader.RecordsAffected, ms);
         }
         else if (ShouldMeasure(elapsed) && await MeasureAsync((NpgsqlCommand)command, name) is { } plan)
         {
             logger.LogInformation(
                 "{Query} returned {Rows} rows in {Ms} ms and scanned {Scanned}, using {Indexes} and all of {FullScans}",
-                name, rows, Milliseconds(elapsed), plan.Scanned, plan.Indexes, plan.FullScans);
+                name, rows, ms, plan.Scanned, plan.Indexes, plan.FullScans);
         }
         else
         {
-            logger.LogInformation("{Query} returned {Rows} rows in {Ms} ms", name, rows, Milliseconds(elapsed));
+            logger.LogInformation("{Query} returned {Rows} rows in {Ms} ms", name, rows, ms);
         }
 
         return result;
@@ -63,20 +64,19 @@ internal sealed class QueryLog(OperationLog operations, IOptions<TelemetryOption
     public override ValueTask<int> NonQueryExecutedAsync(
         DbCommand command, CommandExecutedEventData eventData, int result, CancellationToken cancellationToken = default)
     {
-        logger.LogInformation(
-            "{Query} changed {Rows} rows in {Ms} ms",
-            NameOf(command, eventData.CommandSource), result, Milliseconds(eventData.Duration));
+        var name = NameOf(command, eventData.CommandSource);
+        var ms = Milliseconds(eventData.Duration);
+        logger.LogInformation("{Query} changed {Rows} rows in {Ms} ms", name, result, ms);
         return ValueTask.FromResult(result);
     }
 
     public override Task CommandFailedAsync(
         DbCommand command, CommandErrorEventData eventData, CancellationToken cancellationToken = default)
     {
-        logger.LogWarning(
-            "{Query} failed with {Error} in {Ms} ms",
-            NameOf(command, eventData.CommandSource),
-            (eventData.Exception as PostgresException)?.SqlState ?? eventData.Exception.GetType().Name,
-            Milliseconds(eventData.Duration));
+        var name = NameOf(command, eventData.CommandSource);
+        var error = (eventData.Exception as PostgresException)?.SqlState ?? eventData.Exception.GetType().Name;
+        var ms = Milliseconds(eventData.Duration);
+        logger.LogWarning("{Query} failed with {Error} in {Ms} ms", name, error, ms);
         return Task.CompletedTask;
     }
 
@@ -112,8 +112,13 @@ internal sealed class QueryLog(OperationLog operations, IOptions<TelemetryOption
         try
         {
             await using var explain = command.Clone();
+
+            // This only puts fixed text before SQL that has already run. Its values are still parameters.
+#pragma warning disable S2077
             explain.CommandText =
                 $"EXPLAIN (ANALYZE, TIMING OFF, BUFFERS OFF, FORMAT JSON) {command.CommandText}";
+#pragma warning restore S2077
+
             explain.CommandTimeout = 5;
             return QueryPlan.Parse((string)(await explain.ExecuteScalarAsync())!);
         }
