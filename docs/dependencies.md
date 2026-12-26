@@ -27,7 +27,8 @@ Nothing is installed yet. This is the planned set from [plan.md](plan.md).
 | Scalar | API reference page in development |
 | Amazon.Lambda.AspNetCoreServer.Hosting | Running ASP.NET Core on Lambda |
 | AWS SDK for .NET (CloudWatch Logs, Budgets) | Daily telemetry job |
-| xUnit, Shouldly, NSubstitute, Testcontainers | Tests |
+| xUnit, Shouldly, NSubstitute | Tests |
+| ASP.NET Core Mvc.Testing, Testcontainers | API integration tests on real Postgres |
 
 ## Web
 
@@ -39,7 +40,8 @@ Nothing is installed yet. This is the planned set from [plan.md](plan.md).
 | AWS Amplify (Auth only) | Cognito sign-in |
 | openapi-typescript | API types |
 | Vite, TypeScript, Biome | Build, types, linting |
-| Vitest, Testing Library | Tests |
+| Vitest, Testing Library | Component tests |
+| Playwright | End-to-end tests |
 
 ## Android
 

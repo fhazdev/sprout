@@ -14,12 +14,13 @@ This is a rebuild of [todo-app](https://github.com/fhazdev/todo-app) on a server
 | Data | Postgres, EF Core 10 code-first migrations |
 | Sign-in | Google only, through Amazon Cognito |
 | Access | Allowlist, enforced by the API |
-| Web | React 19, TypeScript, Vite, Tailwind 4, TanStack Query, Biome, Vitest |
+| Web | React 19, TypeScript, Vite, Tailwind 4, TanStack Query, Biome |
 | Android | Kotlin, Jetpack Compose, Room for offline reading |
 | Hosting | AWS `us-west-2`, separate dev and prod accounts, Terraform |
 | Database hosting | Neon: `production` branch, plus a schema-only `dev` branch |
 | Domains | `sprout.franciscoherrera.me`, `sprout-dev.franciscoherrera.me` |
 | Delivery | Every change goes through a pull request |
+| Tests | xUnit, API integration tests on real Postgres, Vitest, Playwright |
 | Code quality | SonarQube Cloud, free plan |
 | Telemetry | CloudWatch Logs, daily totals in Postgres, report page for the app owner |
 
@@ -54,6 +55,8 @@ api/
       Features/
         Items/AddItem.cs      one endpoint per use case
   tests/
+    Sprout.UnitTests/
+    Sprout.IntegrationTests/  API and handlers on real Postgres
 ```
 
 Dependencies point inwards: `Api -> Infrastructure -> Application -> Domain`. Endpoints stay in `Sprout.Api` so that Application never references ASP.NET Core. The folder names match, so a slice is easy to follow across the two projects.
@@ -149,15 +152,38 @@ Neon is created by hand, following [setup/neon.md](setup/neon.md). Its Terraform
 
 ## Delivery
 
-1. **Pull request:** build, tests, Biome, SonarQube and a Terraform plan. All must pass before merging.
-2. **Merge to `main`:** deploys to dev.
-3. **Prod:** promotes the same build after manual approval in GitHub.
+1. **Pull request:** build, all [tests](#testing), Biome, SonarQube and a Terraform plan. All must pass before merging.
+2. **Merge to `main`:** deploys to dev, then runs the Playwright deploy check.
+3. **Prod:** promotes the same build after manual approval in GitHub, then runs the same check.
 
 - **Branch rules:** `main` rejects direct pushes, force pushes and deletion. No approving review is required, because GitHub does not let authors approve their own pull requests.
 - **One build for both environments:** the web app loads its settings from a `config.json` file at runtime.
 - **AWS access:** GitHub Actions signs in with OIDC, so no AWS keys are stored.
 - **Migrations:** an EF migration bundle runs before each deploy. Every migration must also work with the previous API version, which is still serving traffic at that point.
 - **Automated code review:** GitHub Copilot reviews each pull request once. Its comments are advice and do not block merging.
+
+## Testing
+
+| Tests | Covers | Tools |
+|---|---|---|
+| Unit | Domain rules and validators, with no database | xUnit |
+| API integration | HTTP requests through the real API to a real Postgres | xUnit, WebApplicationFactory, Testcontainers |
+| Web | Components and hooks | Vitest, Testing Library |
+| End to end | Main journeys through the web app, API and Postgres | Playwright |
+
+- **API integration tests** have their own project. They cover success, validation and permissions for every endpoint. The handler tests ported from todo-app run here too, because its in-memory database skips Postgres constraints and SQL.
+- **End-to-end tests** live in `web/e2e/` and stay few, because they are the slowest. They run in Chromium at desktop and phone sizes.
+- **Sign-in is replaced in tests.** Google blocks automated browsers, so tests use a stand-in that exists only in test code and is never deployed. Real Google sign-in is checked by hand on dev.
+- **After each deploy,** a short Playwright check confirms that the sign-in page loads, the API is healthy, and a request without a token is refused. It does not count as a visit.
+- **When a Playwright test fails,** CI keeps its trace and screenshots. Tests only use sample data.
+
+Journeys covered end to end:
+
+1. Create a list, add items and tick them off.
+2. Re-order a type's categories and see every list of that type re-group.
+3. Invite someone, who then sees the shared list.
+4. See the "not approved" screen when the account is not on the allowlist.
+5. Open the report page as the app owner, and be refused as anyone else.
 
 ## Telemetry
 
@@ -270,12 +296,12 @@ Each milestone is delivered as one or more pull requests.
 1. **Foundations:** repo layout, CI, SonarQube, branch rules, local Postgres.
    *Done when a pull request runs every check.*
 2. **API:** domain, slices, EF migrations, allowlist and telemetry logging, running locally.
-   *Done when the ported tests pass against real Postgres, and every query logs its name, duration, and rows scanned and returned.*
+   *Done when the integration tests pass against real Postgres, and every query logs its name, duration, and rows scanned and returned.*
 3. **Dev environment:** AWS accounts, Terraform, Cognito, Neon, sample lists, log retention, budget alerts, and an Android sign-in test.
    The test is a bare Android app that only signs in through Cognito on dev, tried on a real phone.
    *Done when an approved Google account can load the sample lists from the dev API, and the choice between Cognito and the native picker is made.*
-4. **Web app:** ported screens, Google sign-in, "not approved" screen, privacy page, account deletion, daily telemetry job and report page.
-   *Done when prod is live at `sprout.franciscoherrera.me`, a test alert has reached your inbox, the report page shows real data, and a manual backup has been restored once as a test.*
+4. **Web app:** ported screens, Google sign-in, "not approved" screen, privacy page, account deletion, daily telemetry job, report page and Playwright tests.
+   *Done when every Playwright journey passes, prod is live at `sprout.franciscoherrera.me`, a test alert has reached your inbox, the report page shows real data, and a manual backup has been restored once as a test.*
 5. **Android app:** all screens, offline reading, Play internal testing.
    *Done when the app installs from the Play internal testing link.*
 
