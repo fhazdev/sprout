@@ -1,3 +1,5 @@
+using Serilog;
+
 namespace Sprout.Api.Errors;
 
 internal static class ErrorResponses
@@ -13,7 +15,13 @@ internal static class ErrorResponses
         return services
             .AddExceptionHandler<ApiExceptionHandler>()
             .AddProblemDetails(options => options.CustomizeProblemDetails = context =>
-                context.ProblemDetails.Extensions.TryAdd("code", CodeFor(context.HttpContext.Response.StatusCode)));
+            {
+                var details = context.ProblemDetails.Extensions;
+                details.TryAdd("code", CodeFor(context.HttpContext.Response.StatusCode));
+
+                // Added to the request's log line, so that refusals can be counted by reason.
+                context.HttpContext.RequestServices.GetRequiredService<IDiagnosticContext>().Set("Code", details["code"]);
+            });
     }
 
     /// <summary>The code for errors that come from the framework.</summary>

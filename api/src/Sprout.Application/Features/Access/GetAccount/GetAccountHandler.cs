@@ -7,6 +7,7 @@ internal sealed class GetAccountHandler(IAppDbContext db, Allowlist allowlist)
     public async Task<AccountResponse?> Handle(GetAccountQuery query, CancellationToken ct = default)
     {
         var account = await db.Users
+            .TagWith("Account")
             .Where(user => user.SignInId == query.SignInId)
             .Select(user => new
             {

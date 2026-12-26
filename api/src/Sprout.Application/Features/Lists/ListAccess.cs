@@ -14,7 +14,7 @@ internal static class ListAccess
     /// </exception>
     public static async Task<TodoList> GetVisibleAsync(
         this IQueryable<TodoList> lists, Guid listId, ICurrentUser currentUser, CancellationToken ct) =>
-        await lists.VisibleTo(currentUser.Id).SingleOrDefaultAsync(list => list.Id == listId, ct)
+        await lists.TagWith("List").VisibleTo(currentUser.Id).SingleOrDefaultAsync(list => list.Id == listId, ct)
         ?? throw new NotFoundException("That list");
 
     /// <exception cref="NotFoundException">As for <see cref="GetVisibleAsync"/>.</exception>
@@ -32,7 +32,7 @@ internal static class ListAccess
     /// <summary>The caller's own membership, which holds their view settings.</summary>
     public static async Task<ListMember> GetOwnMembershipAsync(
         this IQueryable<ListMember> members, Guid listId, ICurrentUser currentUser, CancellationToken ct) =>
-        await members.SingleOrDefaultAsync(
+        await members.TagWith("Membership").SingleOrDefaultAsync(
             member => member.TodoListId == listId && member.UserId == currentUser.Id, ct)
         ?? throw new NotFoundException("That list");
 }
