@@ -157,7 +157,4 @@
 /* Hides a scrollbar without disabling scrolling; used on the item area. */
 @utility scrollbar-none {
   scrollbar-width: none;
-  &::-webkit-scrollbar {
-    display: none;
-  }
 }
