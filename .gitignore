@@ -43,3 +43,11 @@ Thumbs.db
 .docker-data/
 
 .fake
+# ── Terraform ──────────────────────────────────────────────────────────────
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+
+# ── SonarQube ──────────────────────────────────────────────────────────────
+.sonarqube/

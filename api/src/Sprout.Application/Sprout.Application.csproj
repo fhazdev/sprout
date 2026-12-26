@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Sprout.Domain/Sprout.Domain.csproj" />
+  </ItemGroup>
+</Project>

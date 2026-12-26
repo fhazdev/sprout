@@ -2,7 +2,7 @@
 
 Everything Sprout relies on that is not in this repo. Update this list in the same pull request that adds or removes a dependency. Versions live in the package manifests.
 
-Nothing is installed yet. This is the planned set from [plan.md](plan.md).
+Some of these are planned in [plan.md](plan.md) and not installed yet.
 
 ## Services
 
@@ -28,6 +28,7 @@ Nothing is installed yet. This is the planned set from [plan.md](plan.md).
 | Amazon.Lambda.AspNetCoreServer.Hosting | Running ASP.NET Core on Lambda |
 | AWS SDK for .NET (CloudWatch Logs, Budgets) | Daily telemetry job |
 | xUnit, Shouldly, NSubstitute | Tests |
+| Microsoft.Testing.Extensions.CodeCoverage | Test coverage |
 | ASP.NET Core Mvc.Testing, Testcontainers | API integration tests on real Postgres |
 
 ## Web
@@ -40,7 +41,7 @@ Nothing is installed yet. This is the planned set from [plan.md](plan.md).
 | AWS Amplify (Auth only) | Cognito sign-in |
 | openapi-typescript | API types |
 | Vite, TypeScript, Biome | Build, types, linting |
-| Vitest, Testing Library | Component tests |
+| Vitest, Testing Library, jsdom | Component tests |
 | Playwright | End-to-end tests |
 
 ## Android
@@ -58,3 +59,4 @@ Nothing is installed yet. This is the planned set from [plan.md](plan.md).
 |---|---|
 | Terraform | AWS infrastructure |
 | Docker | Local Postgres and tests |
+| dotnet-sonarscanner | Sends results to SonarQube Cloud from CI |
