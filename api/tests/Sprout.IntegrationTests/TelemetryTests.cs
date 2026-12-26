@@ -3,6 +3,7 @@ using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Serilog.Events;
 using Sprout.Domain.ListTypes;
+using Sprout.Domain.Users;
 using Sprout.Infrastructure.Persistence;
 using Sprout.IntegrationTests.Support;
 
@@ -139,6 +140,80 @@ public sealed class TelemetryTests(SproutApi api)
     }
 
     [Fact]
+    public async Task A_query_that_fails_part_way_is_not_logged_as_a_success()
+    {
+        await RunAsync(
+            db => Should.ThrowAsync<Exception>(() => db.Database
+                .SqlQuery<int>($"SELECT 1 / (9000 - n) AS \"Value\" FROM generate_series(1, 10000) AS n")
+                .TagWith("PartWay").ToListAsync(Ct)),
+            lines => lines.Where(line => line.Properties.ContainsKey("Query")).Select(Describe)
+                .ShouldBe(["PartWay Incomplete"]));
+    }
+
+    [Fact]
+    public async Task A_save_that_fails_part_way_is_not_logged_as_a_success()
+    {
+        var owner = User.Create(Guid.NewGuid().ToString(), $"{Guid.NewGuid()}@example.com", "Maya Kern");
+
+        await RunAsync(
+            db =>
+            {
+                // All in one command, where only a later statement fails.
+                db.AddRange(owner, ListType.Create(owner.Id, "Books"), ListType.Create(owner.Id, "BOOKS"));
+                return Should.ThrowAsync<DbUpdateException>(() => db.SaveChangesAsync(Ct));
+            },
+            lines => lines.Where(line => line.Properties.ContainsKey("Query"))
+                .ShouldHaveSingleItem().Properties.ShouldContainKey("Error"));
+    }
+
+    [Fact]
+    public async Task A_query_that_is_canceled_is_logged()
+    {
+        using var canceled = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        canceled.CancelAfter(TimeSpan.FromMilliseconds(200));
+
+        await RunAsync(
+            db => Should.ThrowAsync<OperationCanceledException>(() => db.Database
+                .SqlQuery<int>($"SELECT 1 AS \"Value\" FROM pg_sleep(20)").TagWith("Slow").ToListAsync(canceled.Token)),
+            lines => lines.Where(line => line.Properties.ContainsKey("Query")).Select(Describe)
+                .ShouldBe(["Slow Canceled"]));
+    }
+
+    [Fact]
+    public async Task A_read_that_cannot_be_measured_is_still_one_successful_query()
+    {
+        await RunAsync(async db =>
+        {
+            await db.Database.ExecuteSqlAsync($"CREATE TEMP SEQUENCE attempts", Ct);
+
+            // Works the first time, and divides by zero when it is measured.
+            await db.Database.SqlQuery<int>($"SELECT (1 / (2 - nextval('attempts')))::int AS \"Value\"")
+                .TagWith("Once").ToListAsync(Ct);
+        },
+        lines =>
+        {
+            lines.Where(line => line.Properties.ContainsKey("Query")).Select(Describe).ShouldContain("Once 1");
+            lines.ShouldNotContain(line => line.Properties.ContainsKey("Error"));
+            lines.Single(line => line.Properties.ContainsKey("MeasureError")).Properties["MeasureError"]
+                .ShouldBe(new ScalarValue("22012"));
+        });
+    }
+
+    [Fact]
+    public async Task A_refusal_logs_why_even_if_the_caller_does_not_accept_JSON()
+    {
+        var maya = await api.NewMemberAsync();
+        maya.Accept("text/html");
+
+        await maya.TrySendAsync(HttpMethod.Get, $"lists/{Guid.NewGuid()}");
+        await maya.TrySendAsync(HttpMethod.Get, "nothing-here");
+
+        var lines = (await api.Logs.ForAsync(maya)).Select(Describe).ToList();
+        lines.ShouldContain("GET /api/v1/lists/{listId:guid} 404 not_found");
+        lines.ShouldContain("GET unknown 404 not_found");
+    }
+
+    [Fact]
     public async Task Connecting_is_logged_when_it_is_slow()
     {
         var maya = await api.NewMemberAsync();
@@ -180,7 +255,7 @@ public sealed class TelemetryTests(SproutApi api)
         var maya = await api.NewMemberAsync();
         api.BeforeSave.Once(
             db => db.ChangeTracker.Entries<ListType>().Any(entry => entry.Entity.Name == "Private type"),
-            () => throw new InvalidOperationException("Something broke."));
+            () => throw new InvalidOperationException("Private outer", new ArgumentException("Private inner")));
 
         var problem = await maya.ShouldBeRefusedAsync(
             HttpStatusCode.InternalServerError, "server_error", HttpMethod.Post, "list-types", new { name = "Private type" });
@@ -190,7 +265,12 @@ public sealed class TelemetryTests(SproutApi api)
         lines.Count(line => line.Exception is InvalidOperationException).ShouldBe(1);
         lines[^1].Level.ShouldBe(LogEventLevel.Error);
         Describe(lines[^1]).ShouldBe("POST /api/v1/list-types 500 server_error");
-        lines.ShouldAllBe(line => !LogCapture.ToJson(line).Contains("Private type"));
+        var json = lines.Select(LogCapture.ToJson).ToList();
+        json.ShouldAllBe(line => !line.Contains("Private"));
+
+        // What is left still says what went wrong and where.
+        json.ShouldContain(line => line.Contains(nameof(InvalidOperationException))
+            && line.Contains(nameof(ArgumentException)) && line.Contains("CreateListTypeHandler"));
     }
 
     /// <summary>Runs queries outside a request, and then checks what they logged.</summary>
@@ -208,7 +288,7 @@ public sealed class TelemetryTests(SproutApi api)
     /// <summary>Shortens a line to what it is about, such as "GetList.Items 2".</summary>
     private static string Describe(LogEvent line)
     {
-        string[] parts = ["Query", "Operation", "Method", "Route", "Rows", "Outcome", "Status", "Code"];
+        string[] parts = ["Query", "Operation", "Method", "Route", "Rows", "Error", "Outcome", "Status", "Code"];
         return string.Join(' ', parts
             .Where(line.Properties.ContainsKey)
             .Select(part => ((ScalarValue)line.Properties[part]).Value));

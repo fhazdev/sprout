@@ -2,14 +2,14 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using Serilog.Core;
 using Serilog.Events;
-using Serilog.Formatting.Compact;
+using Sprout.Api.Telemetry;
 
 namespace Sprout.IntegrationTests.Support;
 
 /// <summary>Keeps every log line, so that tests can read what a request logged.</summary>
 public sealed class LogCapture : ILogEventSink
 {
-    private static readonly CompactJsonFormatter _json = new();
+    private static readonly PrivateJsonFormatter _json = new();
 
     private readonly ConcurrentQueue<LogEvent> _lines = [];
 

@@ -36,13 +36,24 @@ internal sealed class QueryLog(OperationLog operations, IOptions<TelemetryOption
         var reader = (NpgsqlDataReader)eventData.DataReader;
         var rows = reader.IsOnRow ? eventData.ReadCount : Math.Max(eventData.ReadCount - 1, 0);
 
+        // Postgres can start to send rows and then fail, which EF does not report. Npgsql only knows what kind of
+        // statement it was once Postgres has finished it.
+#pragma warning disable CS0618 // Obsolete, but Npgsql has no other way to tell.
+        var statements = reader.Statements.ToList();
+#pragma warning restore CS0618
+
         // The connection can only run one thing at a time, so this frees it for measuring.
         await reader.CloseAsync();
+        var isComplete = statements.TrueForAll(statement => statement.StatementType != StatementType.Unknown);
         var elapsed = Stopwatch.GetElapsedTime(_started);
         var ms = Milliseconds(elapsed);
         var name = NameOf(command, _source);
 
-        if (_source is not (CommandSource.LinqQuery or CommandSource.FromSqlQuery))
+        if (!isComplete)
+        {
+            logger.LogWarning("{Query} failed with {Error} in {Ms} ms", name, "Incomplete", ms);
+        }
+        else if (_source is not (CommandSource.LinqQuery or CommandSource.FromSqlQuery))
         {
             logger.LogInformation(
                 "{Query} changed {Rows} rows in {Ms} ms", name, reader.RecordsAffected, ms);
@@ -77,6 +88,15 @@ internal sealed class QueryLog(OperationLog operations, IOptions<TelemetryOption
         var error = (eventData.Exception as PostgresException)?.SqlState ?? eventData.Exception.GetType().Name;
         var ms = Milliseconds(eventData.Duration);
         logger.LogWarning("{Query} failed with {Error} in {Ms} ms", name, error, ms);
+        return Task.CompletedTask;
+    }
+
+    public override Task CommandCanceledAsync(
+        DbCommand command, CommandEndEventData eventData, CancellationToken cancellationToken = default)
+    {
+        var name = NameOf(command, eventData.CommandSource);
+        var ms = Milliseconds(eventData.Duration);
+        logger.LogInformation("{Query} failed with {Error} in {Ms} ms", name, "Canceled", ms);
         return Task.CompletedTask;
     }
 
@@ -124,7 +144,7 @@ internal sealed class QueryLog(OperationLog operations, IOptions<TelemetryOption
         }
         catch (DbException exception)
         {
-            logger.LogWarning("{Query} could not be measured: {Error}", name, exception.SqlState);
+            logger.LogWarning("{MeasuredQuery} could not be measured: {MeasureError}", name, exception.SqlState);
             return null;
         }
         finally

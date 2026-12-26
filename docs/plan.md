@@ -223,6 +223,8 @@ The API writes one JSON object per line. The daily job tells them apart by their
 | Request | `Method`, `Route`, `Status`, `Ms`, and when they apply `Code` (why it was refused), `Client` and `ColdStart` |
 | Command or query | `Operation`, `Outcome` (`Ok` or the type of error), `Ms` |
 | Database query | `Query`, `Rows`, `Ms`, and when measured `Scanned`, `Indexes` and `FullScans`. A failed one has `Error` in place of `Rows` |
+| Read that could not be measured | `MeasuredQuery`, `MeasureError`. The query itself worked, and has its own line |
+| Unexpected error | `Exception`, with the types and stack traces but not the messages, which can hold private text |
 | Slow connection | `ConnectMs`, when connecting takes 100 ms or more. It usually means that Neon was asleep |
 
 All of them have the trace ID in `@tr`. Lambda reports its own cold start times.

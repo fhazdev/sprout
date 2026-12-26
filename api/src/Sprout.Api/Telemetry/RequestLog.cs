@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Diagnostics;
 using Serilog;
 using Serilog.Events;
-using Serilog.Formatting.Compact;
+using Sprout.Api.Errors;
 using Sprout.Application.Telemetry;
 
 namespace Sprout.Api.Telemetry;
@@ -29,7 +29,7 @@ internal static partial class RequestLog
                 }
                 else
                 {
-                    logger.WriteTo.Console(new CompactJsonFormatter());
+                    logger.WriteTo.Console(new PrivateJsonFormatter());
                 }
             },
             preserveStaticLogger: true);
@@ -54,6 +54,11 @@ internal static partial class RequestLog
         yield return Property("Route", (endpoint as RouteEndpoint)?.RoutePattern.RawText?.TrimEnd('/') ?? "unknown");
         yield return Property("Status", status);
         yield return Property("Ms", Math.Round(elapsed - measuring.TotalMilliseconds, 1));
+
+        if (status >= StatusCodes.Status400BadRequest)
+        {
+            yield return Property("Code", ErrorCode.For(context));
+        }
 
         var client = context.Request.Headers[ClientHeader].ToString();
         if (Client().IsMatch(client))

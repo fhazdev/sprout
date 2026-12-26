@@ -24,7 +24,7 @@ internal sealed class ApiExceptionHandler(IProblemDetailsService problems, ILogg
             logger.LogError(exception, "The request failed with the code {Code}.", code);
         }
 
-        var problem = new ProblemDetails { Status = status, Detail = detail, Extensions = { ["code"] = code } };
+        var problem = new ProblemDetails { Status = status, Detail = detail };
         if (exception is ValidationException validation)
         {
             problem.Extensions["errors"] = validation.Errors
@@ -33,6 +33,7 @@ internal sealed class ApiExceptionHandler(IProblemDetailsService problems, ILogg
         }
 
         context.Response.StatusCode = status;
+        ErrorCode.Set(context, code);
         await problems.TryWriteAsync(new ProblemDetailsContext { HttpContext = context, ProblemDetails = problem });
         return true;
     }

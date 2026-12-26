@@ -76,6 +76,12 @@ public sealed class Person(HttpClient http, string signInId, string email)
         http.DefaultRequestHeaders.Authorization =
             token is null ? null : new AuthenticationHeaderValue("Bearer", token);
 
+    public void Accept(string mediaType) =>
+        http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue(mediaType));
+
+    /// <summary>Sends a request, whatever the answer.</summary>
+    public async Task TrySendAsync(HttpMethod method, string path) => (await SendAnyAsync(method, path, null)).Dispose();
+
     public void UseClient(string client)
     {
         http.DefaultRequestHeaders.Remove("X-Sprout-Client");
