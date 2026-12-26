@@ -12,7 +12,7 @@ using Sprout.Infrastructure.Persistence;
 namespace Sprout.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261226201819_Initial")]
+    [Migration("20261226203024_Initial")]
     partial class Initial
     {
         /// <inheritdoc />
@@ -102,6 +102,12 @@ namespace Sprout.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.HasKey("Id")
                         .HasName("pk_list_types");
@@ -435,7 +441,7 @@ namespace Sprout.Infrastructure.Persistence.Migrations
                     b.HasOne("Sprout.Domain.ListTypes.Category", null)
                         .WithMany()
                         .HasForeignKey("CategoryId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.ClientNoAction)
                         .HasConstraintName("fk_todo_items_categories_category_id");
 
                     b.HasOne("Sprout.Domain.Users.User", null)

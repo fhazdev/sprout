@@ -7,7 +7,8 @@ public static class ItemOrdering
 {
     public static IReadOnlyList<TodoItem> Sort(IEnumerable<TodoItem> items, ListType type, SortMode sort)
     {
-        var byPosition = items.OrderBy(item => item.Position);
+        // Two people adding at once can give two items the same position, so the id settles ties.
+        var byPosition = items.OrderBy(item => item.Position).ThenBy(item => item.Id);
 
         return sort switch
         {

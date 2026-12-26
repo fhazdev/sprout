@@ -49,6 +49,20 @@ public sealed class ItemOrderingTests
         Sorted(SortMode.Category).ShouldBe(["bananas", "Rocket", "Sourdough", "Olive oil", "Stamps"]);
 
     [Fact]
+    public void Items_added_at_the_same_time_keep_a_fixed_order()
+    {
+        // Two people adding at once can give two items the same position.
+        var items = Enumerable.Range(0, 5)
+            .Select(_ => TodoList.Create(_owner, null, _type.Id).AddItem("Milk", null, null, _owner))
+            .ToArray();
+
+        foreach (var sort in Enum.GetValues<SortMode>())
+        {
+            ItemOrdering.Sort(items.Reverse(), _type, sort).ShouldBe(ItemOrdering.Sort(items, _type, sort));
+        }
+    }
+
+    [Fact]
     public void Re_ordering_the_types_categories_re_groups_the_list()
     {
         for (var step = 0; step < 3; step++)

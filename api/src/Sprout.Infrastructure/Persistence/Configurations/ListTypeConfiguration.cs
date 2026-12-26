@@ -15,6 +15,10 @@ internal sealed class ListTypeConfiguration : IEntityTypeConfiguration<ListType>
         builder.Property(type => type.Blurb).HasMaxLength(ListType.MaxBlurbLength);
         builder.Ignore(type => type.OrderedCategories);
 
+        // Each category change also updates its type. If two happen at once, the second is refused, because saving
+        // both could mix up the order. Postgres keeps this version in a system column.
+        builder.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+
         builder.HasOne<User>().WithMany().HasForeignKey(type => type.OwnerId).OnDelete(DeleteBehavior.Cascade);
         builder.HasMany(type => type.Categories).WithOne().HasForeignKey(category => category.ListTypeId);
 

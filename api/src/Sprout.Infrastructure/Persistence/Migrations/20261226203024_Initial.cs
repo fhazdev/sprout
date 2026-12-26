@@ -55,6 +55,7 @@ namespace Sprout.Infrastructure.Persistence.Migrations
                     name = table.Column<string>(type: "character varying(80)", maxLength: 80, nullable: false, collation: "case_insensitive"),
                     blurb = table.Column<string>(type: "character varying(120)", maxLength: 120, nullable: true),
                     is_default = table.Column<bool>(type: "boolean", nullable: false),
+                    xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
                     created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
                 },
@@ -182,8 +183,7 @@ namespace Sprout.Infrastructure.Persistence.Migrations
                         name: "fk_todo_items_categories_category_id",
                         column: x => x.category_id,
                         principalTable: "categories",
-                        principalColumn: "id",
-                        onDelete: ReferentialAction.Restrict);
+                        principalColumn: "id");
                     table.ForeignKey(
                         name: "fk_todo_items_todo_lists_todo_list_id",
                         column: x => x.todo_list_id,

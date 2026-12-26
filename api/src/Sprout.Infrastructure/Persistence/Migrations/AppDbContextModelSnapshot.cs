@@ -100,6 +100,12 @@ namespace Sprout.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id")
                         .HasName("pk_list_types");
 
@@ -432,7 +438,7 @@ namespace Sprout.Infrastructure.Persistence.Migrations
                     b.HasOne("Sprout.Domain.ListTypes.Category", null)
                         .WithMany()
                         .HasForeignKey("CategoryId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.ClientNoAction)
                         .HasConstraintName("fk_todo_items_categories_category_id");
 
                     b.HasOne("Sprout.Domain.Users.User", null)

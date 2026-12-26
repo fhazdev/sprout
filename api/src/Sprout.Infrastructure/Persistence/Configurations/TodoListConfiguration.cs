@@ -33,8 +33,10 @@ internal sealed class TodoItemConfiguration : IEntityTypeConfiguration<TodoItem>
 
         builder.Property(item => item.Text).HasMaxLength(TodoItem.MaxTextLength);
 
+        // The database refuses to delete a category in use. With Restrict, EF would first clear it from any items
+        // it has loaded, and hide a missing step.
         builder.HasOne<Category>().WithMany()
-            .HasForeignKey(item => item.CategoryId).OnDelete(DeleteBehavior.Restrict);
+            .HasForeignKey(item => item.CategoryId).OnDelete(DeleteBehavior.ClientNoAction);
 
         // Items stay on other people's lists after the person who added them deletes their account.
         builder.HasOne<User>().WithMany().HasForeignKey(item => item.CreatedBy).OnDelete(DeleteBehavior.SetNull);

@@ -11,6 +11,7 @@ namespace Sprout.IntegrationTests;
 /// <summary>Checks what the migrations build, above all the rules that only the database can enforce.</summary>
 public sealed class SchemaTests : IAsyncLifetime
 {
+    private readonly SproutApi _api;
     private readonly AsyncServiceScope _scope;
     private readonly AppDbContext _db;
 
@@ -21,6 +22,7 @@ public sealed class SchemaTests : IAsyncLifetime
 
     public SchemaTests(SproutApi api)
     {
+        _api = api;
         _scope = api.Services.CreateAsyncScope();
         _db = _scope.ServiceProvider.GetRequiredService<AppDbContext>();
         _type = ListType.Create(_owner.Id, "Grocery list", categories: ["Produce", "Dairy"]);
@@ -120,6 +122,39 @@ public sealed class SchemaTests : IAsyncLifetime
         await ShouldBreakAsync(
             "fk_todo_items_categories_category_id",
             () => _db.Categories.Where(category => category.Id == Produce.Id).ExecuteDeleteAsync(Ct));
+    }
+
+    [Fact]
+    public async Task Removing_a_category_does_not_silently_clear_it_from_loaded_items()
+    {
+        _list.AddItem("Rocket", Produce.Id, null, _owner.Id);
+        await _db.SaveChangesAsync(Ct);
+
+        _type.RemoveCategory(Produce.Id);
+
+        await ShouldBreakAsync("fk_todo_items_categories_category_id", () => _db.SaveChangesAsync(Ct));
+    }
+
+    [Fact]
+    public async Task Two_category_moves_at_the_same_time_cannot_both_be_saved()
+    {
+        await SaveNewAsync(ListType.Create(_owner.Id, "Reading list", categories: ["A", "B", "C"]));
+        await using var otherScope = _api.Services.CreateAsyncScope();
+        var otherDb = otherScope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var mine = await LoadAsync(_db);
+        var theirs = await LoadAsync(otherDb);
+
+        mine.MoveCategoryUp(mine.OrderedCategories[1].Id);
+        theirs.MoveCategoryDown(theirs.OrderedCategories[1].Id);
+        await SaveAndForgetAsync();
+
+        await Should.ThrowAsync<DbUpdateConcurrencyException>(() => otherDb.SaveChangesAsync(Ct));
+        (await LoadAsync(_db)).OrderedCategories.Select(category => (category.Name, category.Position))
+            .ShouldBe([("B", 0), ("A", 1), ("C", 2)]);
+
+        Task<ListType> LoadAsync(AppDbContext db) => db.ListTypes
+            .Include(type => type.Categories)
+            .SingleAsync(type => type.OwnerId == _owner.Id && type.Name == "Reading list", Ct);
     }
 
     [Fact]
