@@ -2,4 +2,14 @@
   <ItemGroup>
     <ProjectReference Include="../Sprout.Domain/Sprout.Domain.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="FluentValidation" />
+    <Using Include="Microsoft.EntityFrameworkCore" />
+    <Using Include="Sprout.Application.Abstractions" />
+    <Using Include="Sprout.Application.Errors" />
+  </ItemGroup>
 </Project>

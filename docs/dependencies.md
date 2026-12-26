@@ -24,6 +24,8 @@ Some of these are planned in [plan.md](plan.md) and not installed yet.
 | EF Core, Npgsql, dotnet-ef | Database access and migrations |
 | FluentValidation | Command validation |
 | Serilog | Structured logging |
+| ASP.NET Core JwtBearer | Checks Cognito access tokens |
+| ASP.NET Core OpenApi | API document, used to generate the clients |
 | Scalar | API reference page in development |
 | Amazon.Lambda.AspNetCoreServer.Hosting | Running ASP.NET Core on Lambda |
 | AWS SDK for .NET (CloudWatch Logs, Budgets) | Daily telemetry job |

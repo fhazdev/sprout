@@ -45,11 +45,17 @@ public sealed class TodoItem : Entity
     /// <summary>Null if that person deleted their account.</summary>
     public Guid? CreatedBy { get; private set; }
 
-    public void Toggle(Guid userId)
+    /// <summary>Ticks or unticks the item. Does nothing if it already is, so the first person to tick it is kept.</summary>
+    public void SetCompleted(bool completed, Guid userId)
     {
-        IsCompleted = !IsCompleted;
-        CompletedAt = IsCompleted ? DateTimeOffset.UtcNow : null;
-        CompletedBy = IsCompleted ? userId : null;
+        if (IsCompleted == completed)
+        {
+            return;
+        }
+
+        IsCompleted = completed;
+        CompletedAt = completed ? DateTimeOffset.UtcNow : null;
+        CompletedBy = completed ? userId : null;
         Touch();
     }
 

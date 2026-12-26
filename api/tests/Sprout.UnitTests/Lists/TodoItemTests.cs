@@ -21,17 +21,28 @@ public sealed class TodoItemTests
     [Fact]
     public void Ticking_an_item_records_who_and_when_and_unticking_clears_it()
     {
-        _item.Toggle(_owner);
+        _item.SetCompleted(true, _owner);
 
         _item.IsCompleted.ShouldBeTrue();
         _item.CompletedAt.ShouldNotBeNull();
         _item.CompletedBy.ShouldBe(_owner);
 
-        _item.Toggle(_owner);
+        _item.SetCompleted(false, _owner);
 
         _item.IsCompleted.ShouldBeFalse();
         _item.CompletedAt.ShouldBeNull();
         _item.CompletedBy.ShouldBeNull();
+    }
+
+    [Fact]
+    public void Ticking_an_item_twice_keeps_the_first_person_and_time()
+    {
+        _item.SetCompleted(true, _owner);
+        var completedAt = _item.CompletedAt;
+
+        _item.SetCompleted(true, Guid.CreateVersion7());
+
+        (_item.CompletedBy, _item.CompletedAt).ShouldBe((_owner, completedAt));
     }
 
     [Fact]

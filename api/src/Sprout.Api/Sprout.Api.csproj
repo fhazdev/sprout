@@ -3,7 +3,12 @@
     <ProjectReference Include="../Sprout.Infrastructure/Sprout.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Scalar.AspNetCore" />
     <!-- Used by dotnet ef to create migrations. It is not published. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Sprout.Application.Abstractions" />
   </ItemGroup>
 </Project>

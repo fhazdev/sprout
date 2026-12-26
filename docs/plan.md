@@ -44,10 +44,11 @@ api/
     Sprout.Application/
       Abstractions/           ICommand, IQuery, handlers, IAppDbContext, ICurrentUser
       Decorators/             logging, validation
+      Errors/                 not found, conflict, not approved
       Features/
         Items/
           AddItem/            command, handler, validator, response
-          ToggleItem/
+          SetItemCompleted/
         Lists/
           GetList/            query, handler, response
     Sprout.Infrastructure/    EF Core, migrations, Cognito
@@ -96,8 +97,8 @@ public interface IQueryHandler<in TQuery, TResult> where TQuery : IQuery<TResult
 ## Sign-in and access
 
 1. The app sends the user to Google through Cognito, using the authorization code flow with PKCE.
-2. API Gateway checks the Cognito access token on each request.
-3. On first sign-in, the API gets the email from Cognito. It must be verified and on the allowlist before an account is created.
+2. API Gateway checks the Cognito access token on each request. The API checks it again, so it is safe without the gateway.
+3. The app calls `POST /api/v1/sign-in` when it starts. The first time, the API gets the person's email from Cognito's user info endpoint. It must be verified and on the allowlist before an account is created. No other endpoint creates accounts.
 4. Anyone else gets a 403 with the code `not_approved`, and the app shows a "not approved" screen.
 
 Allowlist rules:
@@ -107,6 +108,13 @@ Allowlist rules:
 - When the app owner invites someone to a list, that person is approved automatically.
 - Other people can only invite emails that are already approved.
 - The API checks approval on every request, so removing someone takes effect immediately.
+
+Removing an approval has no screen yet. It is a row deleted from `approved_emails` by hand.
+
+The Cognito user pool (milestone 3) must:
+
+- Map Google's `email`, `email_verified` and `name` to the user pool. Without `email_verified`, everyone is refused.
+- Allow the `openid`, `email` and `profile` scopes, and not `aws.cognito.signin.user.admin`, which would let people change their own details, such as their email.
 
 Because the email must be verified, only the person who owns an invited address can accept the invitation.
 
