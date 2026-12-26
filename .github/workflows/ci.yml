@@ -113,7 +113,7 @@ jobs:
           "$RUNNER_TEMP/sonar/dotnet-sonarscanner" begin \
             /k:fhazdev_sprout /o:fhazdev /d:sonar.region=us \
             /d:sonar.projectBaseDir="$GITHUB_WORKSPACE" \
-            /d:sonar.exclusions="design/**" \
+            /d:sonar.exclusions="design/**,**/Migrations/**" \
             /d:sonar.coverage.exclusions="web/src/main.tsx,web/vite.config.ts,infra/**" \
             /d:sonar.cs.vscoveragexml.reportsPaths="$GITHUB_WORKSPACE/api/TestResults/**/*.xml" \
             /d:sonar.javascript.lcov.reportPaths="$GITHUB_WORKSPACE/web/coverage/lcov.info" \

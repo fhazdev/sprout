@@ -3,7 +3,7 @@
 Shared todo lists, where a list has a **type** and the type owns an ordered set of
 **categories**. Re-order the categories once and every list of that type re-groups.
 
-> Status: foundations only. The app itself is not built yet. See the [plan](docs/plan.md).
+> Status: in progress. The domain and database are built, but there are no app features yet. See the [plan](docs/plan.md).
 
 Sprout uses the same visual design as [todo-app](https://github.com/fhazdev/todo-app):
 the **Organic** design system. The app is mobile-first, laid out for a 412 × 892
@@ -77,6 +77,8 @@ You need the .NET 10 SDK, Node 24 and Docker.
 
 ```powershell
 docker compose up -d                          # Postgres on port 5434
+dotnet tool restore                           # first time only
+cd api; dotnet ef database update --project src/Sprout.Infrastructure --startup-project src/Sprout.Api; cd ..
 dotnet run --project api/src/Sprout.Api       # API on http://localhost:5080
 npm --prefix web install                      # first time only
 npm --prefix web run dev                      # web app on http://localhost:5173
@@ -93,6 +95,17 @@ cd infra; terraform fmt; terraform init -backend=false; terraform validate
 ```
 
 GitHub Actions runs the same checks and SonarQube on every pull request.
+
+### Changing the database
+
+Change the entities or their mapping, then create a migration and check what it does:
+
+```powershell
+cd api
+dotnet ef migrations add <Name> --project src/Sprout.Infrastructure --startup-project src/Sprout.Api
+```
+
+The integration tests fail if a migration is missing.
 
 ## Layout
 

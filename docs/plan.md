@@ -152,7 +152,7 @@ Neon is created by hand, following [setup/neon.md](setup/neon.md). Its Terraform
 
 ## Delivery
 
-1. **Pull request:** build, all [tests](#testing), Biome, SonarQube and a Terraform plan. All must pass before merging.
+1. **Pull request:** build, all [tests](#testing), Biome, SonarQube and a Terraform plan. GitHub does not block a merge when a check fails, so look before merging.
 2. **Merge to `main`:** deploys to dev, then runs the Playwright deploy check.
 3. **Prod:** promotes the same build after manual approval in GitHub, then runs the same check.
 
@@ -295,7 +295,7 @@ Each milestone is delivered as one or more pull requests.
 
 1. **Foundations:** repo layout, CI, SonarQube, branch rules, local Postgres.
    *Done when a pull request runs every check.*
-2. **API:** domain, slices, EF migrations, allowlist and telemetry logging, running locally.
+2. **API:** domain, slices, EF migrations, allowlist and telemetry logging, running locally. Delivered as three pull requests: domain and database, then slices with sign-in and the allowlist, then telemetry.
    *Done when the integration tests pass against real Postgres, and every query logs its name, duration, and rows scanned and returned.*
 3. **Dev environment:** AWS accounts, Terraform, Cognito, Neon, sample lists, log retention, budget alerts, and an Android sign-in test.
    The test is a bare Android app that only signs in through Cognito on dev, tried on a real phone.
@@ -314,7 +314,7 @@ These need account access or payment, so they cannot be automated:
 - [x] Install the .NET 10 SDK
 - [x] Install Android Studio, which includes a JDK
 - [x] Create the SonarQube Cloud organization from GitHub
-- [ ] In SonarQube Cloud, turn off automatic analysis and turn on secretless analysis for GitHub Actions
+- [x] In SonarQube Cloud, turn off automatic analysis and turn on secretless analysis for GitHub Actions
 - [ ] Create the AWS Organization and the two member accounts
 - [ ] Create a Google OAuth client for each environment
 - [ ] Add the Cloudflare DNS records

@@ -21,7 +21,7 @@ Some of these are planned in [plan.md](plan.md) and not installed yet.
 
 | Package | Used for |
 |---|---|
-| EF Core, Npgsql | Database access and migrations |
+| EF Core, Npgsql, dotnet-ef | Database access and migrations |
 | FluentValidation | Command validation |
 | Serilog | Structured logging |
 | Scalar | API reference page in development |
