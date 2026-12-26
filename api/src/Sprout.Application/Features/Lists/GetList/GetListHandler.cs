@@ -14,7 +14,6 @@ internal sealed class GetListHandler(IAppDbContext db, ICurrentUser currentUser)
         var list = await db.TodoLists
             .AsNoTracking()
             .Include(list => list.ListType!.Categories)
-            .Include(list => list.Members.Where(member => member.UserId == currentUser.Id))
             .GetVisibleAsync(query.ListId, currentUser, ct);
         var items = await db.TodoItems
             .AsNoTracking()
@@ -26,7 +25,9 @@ internal sealed class GetListHandler(IAppDbContext db, ICurrentUser currentUser)
             .ToListAsync(ct);
 
         var type = list.ListType!;
-        var me = list.Members[0];
+        var me = members.Find(member => member.UserId == currentUser.Id)
+            // Removed from the list since the first query.
+            ?? throw new NotFoundException("That list");
         var open = ItemOrdering.Sort(items.Where(item => !item.IsCompleted), type, me.Sort);
         var completed = items.Where(item => item.IsCompleted).OrderByDescending(item => item.CompletedAt);
 

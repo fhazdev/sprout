@@ -41,6 +41,8 @@ internal sealed record MemberRow(
     string? InvitedEmail,
     ListRole Role,
     MembershipStatus Status,
+    SortMode Sort,
+    bool ShowCompleted,
     string? DisplayName,
     string? AccountEmail);
 
@@ -63,6 +65,8 @@ internal static class MemberRows
                     member.InvitedEmail,
                     member.Role,
                     member.Status,
+                    member.Sort,
+                    member.ShowCompleted,
                     user!.DisplayName,
                     user.Email));
 }

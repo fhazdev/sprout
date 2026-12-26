@@ -31,7 +31,16 @@ internal sealed class InviteMemberHandler(IAppDbContext db, ICurrentUser current
 
         return MemberResponse.From(
             new MemberRow(
-                member.Id, list.Id, member.UserId, email, member.Role, member.Status, user?.DisplayName, user?.Email),
+                member.Id,
+                list.Id,
+                member.UserId,
+                email,
+                member.Role,
+                member.Status,
+                member.Sort,
+                member.ShowCompleted,
+                user?.DisplayName,
+                user?.Email),
             currentUser.Id);
     }
 

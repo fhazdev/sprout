@@ -170,6 +170,7 @@ public sealed class ListTypeTests(SproutApi api) : IAsyncLifetime
     private Task<List<CategoryResponse>> SendAsync(HttpMethod method, string path, object? body = null) =>
         _maya.SendAsync<List<CategoryResponse>>(method, path, body);
 
-    private static Task ShouldBeMissingAsync(Person person, HttpMethod method, string path, object? body = null) =>
-        person.ShouldBeRefusedAsync(HttpStatusCode.NotFound, "not_found", method, path, body);
+    private static async Task ShouldBeMissingAsync(
+        Person person, HttpMethod method, string path, object? body = null) =>
+        await person.ShouldBeRefusedAsync(HttpStatusCode.NotFound, "not_found", method, path, body);
 }
