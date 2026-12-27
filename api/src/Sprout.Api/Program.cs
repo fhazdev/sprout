@@ -3,11 +3,13 @@ using Scalar.AspNetCore;
 using Sprout.Api.Access;
 using Sprout.Api.Errors;
 using Sprout.Api.Features;
+using Sprout.Api.Telemetry;
 using Sprout.Application;
 using Sprout.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.AddLogging();
 builder.Services
     .AddApplication()
     .AddInfrastructure()
@@ -27,6 +29,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 
 var app = builder.Build();
 
+app.UseRequestLog();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseAuthentication();

@@ -20,7 +20,7 @@ internal static class ItemAccess
     public static async Task RequireCategoryAsync(
         this IAppDbContext db, TodoList list, Guid? categoryId, CancellationToken ct)
     {
-        if (categoryId is not null && !await db.Categories.AnyAsync(
+        if (categoryId is not null && !await db.Categories.TagWith("Category").AnyAsync(
             category => category.Id == categoryId && category.ListTypeId == list.ListTypeId, ct))
         {
             throw FieldError.For("categoryId", "That category is not on this list.");

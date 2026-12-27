@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -16,11 +17,18 @@ public sealed class Person(HttpClient http, string signInId, string email)
         Converters = { new JsonStringEnumConverter() },
     };
 
+    private int _requestCount;
+
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     public string SignInId => signInId;
 
     public string Email => email;
+
+    /// <summary>Sent with every request, so that a test can find its own log lines.</summary>
+    public ActivityTraceId TraceId { get; } = ActivityTraceId.CreateRandom();
+
+    public int RequestCount => _requestCount;
 
     public Task<SignInResponse> SignInAsync() => SendAsync<SignInResponse>(HttpMethod.Post, "sign-in");
 
@@ -68,10 +76,24 @@ public sealed class Person(HttpClient http, string signInId, string email)
         http.DefaultRequestHeaders.Authorization =
             token is null ? null : new AuthenticationHeaderValue("Bearer", token);
 
+    public void Accept(string mediaType) =>
+        http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue(mediaType));
+
+    /// <summary>Sends a request, whatever the answer.</summary>
+    public async Task TrySendAsync(HttpMethod method, string path) => (await SendAnyAsync(method, path, null)).Dispose();
+
+    public void UseClient(string client)
+    {
+        http.DefaultRequestHeaders.Remove("X-Sprout-Client");
+        http.DefaultRequestHeaders.TryAddWithoutValidation("X-Sprout-Client", client);
+    }
+
     /// <param name="body">Sent as it is if it is text, or as JSON if not.</param>
     private async Task<HttpResponseMessage> SendAnyAsync(HttpMethod method, string path, object? body)
     {
+        Interlocked.Increment(ref _requestCount);
         using var request = new HttpRequestMessage(method, $"/api/v1/{path}");
+        request.Headers.Add("traceparent", $"00-{TraceId}-{ActivitySpanId.CreateRandom()}-01");
         request.Content = body switch
         {
             null => null,

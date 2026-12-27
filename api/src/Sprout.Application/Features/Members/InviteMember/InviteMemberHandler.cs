@@ -15,7 +15,10 @@ internal sealed class InviteMemberHandler(IAppDbContext db, ICurrentUser current
         var email = EmailAddress.Normalise(command.Email);
         await ApproveAsync(email, ct);
 
-        var user = await db.Users.AsNoTracking().SingleOrDefaultAsync(user => user.Email == email, ct);
+        var user = await db.Users
+            .TagWith("Account")
+            .AsNoTracking()
+            .SingleOrDefaultAsync(user => user.Email == email, ct);
         if (list.Members.Any(member => member.InvitedEmail == email || (user is not null && member.UserId == user.Id)))
         {
             throw new ConflictException($"{email} is already on this list.");

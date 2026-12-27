@@ -16,12 +16,14 @@ internal sealed class GetListHandler(IAppDbContext db, ICurrentUser currentUser)
             .Include(list => list.ListType!.Categories)
             .GetVisibleAsync(query.ListId, currentUser, ct);
         var items = await db.TodoItems
+            .TagWith("Items")
             .AsNoTracking()
             .Where(item => item.TodoListId == list.Id)
             .ToListAsync(ct);
         var members = await db.ListMembers
             .Where(member => member.TodoListId == list.Id)
             .ToRows(db.Users)
+            .TagWith("Members")
             .ToListAsync(ct);
 
         var type = list.ListType!;

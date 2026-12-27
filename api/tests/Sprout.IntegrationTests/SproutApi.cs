@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Serilog.Core;
 using Sprout.Domain.Users;
 using Sprout.Infrastructure.Persistence;
 using Sprout.IntegrationTests;
@@ -24,6 +25,8 @@ public sealed class SproutApi : WebApplicationFactory<Program>, IAsyncLifetime
     public SignInProvider SignInProvider { get; } = new();
 
     public BeforeSave BeforeSave { get; } = new();
+
+    public LogCapture Logs { get; } = new();
 
     public async ValueTask InitializeAsync()
     {
@@ -83,13 +86,13 @@ public sealed class SproutApi : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Access:OwnerEmail", OwnerEmail);
         builder.UseSetting("Authentication:Schemes:Bearer:Authority", SignInProvider.Authority);
         builder.UseSetting("Authentication:Schemes:Bearer:ValidAudiences:0", SignInProvider.ClientId);
-
-        // Many tests expect Postgres to refuse a change, and each refusal would log an error.
-        builder.UseSetting("Logging:LogLevel:Microsoft.EntityFrameworkCore", "None");
+        builder.UseSetting("Telemetry:MeasuredReadPercent", "100");
+        builder.UseSetting("Telemetry:SlowConnectionMilliseconds", "0");
 
         builder.ConfigureTestServices(services =>
         {
-            services.ConfigureDbContext<AppDbContext>(options => options.AddInterceptors(BeforeSave));
+            services.ConfigureDbContext<AppDbContext>(options => options.AddInterceptors(BeforeSave, new RequireQueryNames()));
+            services.AddSingleton<ILogEventSink>(Logs);
             services.Configure<JwtBearerOptions>(
                 JwtBearerDefaults.AuthenticationScheme, options => options.BackchannelHttpHandler = SignInProvider);
             services.ConfigureHttpClientDefaults(client =>

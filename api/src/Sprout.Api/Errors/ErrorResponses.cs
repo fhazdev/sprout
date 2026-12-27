@@ -13,16 +13,6 @@ internal static class ErrorResponses
         return services
             .AddExceptionHandler<ApiExceptionHandler>()
             .AddProblemDetails(options => options.CustomizeProblemDetails = context =>
-                context.ProblemDetails.Extensions.TryAdd("code", CodeFor(context.HttpContext.Response.StatusCode)));
+                context.ProblemDetails.Extensions["code"] = ErrorCode.For(context.HttpContext));
     }
-
-    /// <summary>The code for errors that come from the framework.</summary>
-    private static string CodeFor(int status) => status switch
-    {
-        StatusCodes.Status401Unauthorized => "not_signed_in",
-        StatusCodes.Status403Forbidden => "forbidden",
-        StatusCodes.Status404NotFound => "not_found",
-        < StatusCodes.Status500InternalServerError => "invalid_request",
-        _ => "server_error",
-    };
 }

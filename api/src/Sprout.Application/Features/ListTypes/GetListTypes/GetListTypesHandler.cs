@@ -6,6 +6,7 @@ internal sealed class GetListTypesHandler(IAppDbContext db, ICurrentUser current
     public async Task<IReadOnlyList<ListTypeResponse>> Handle(GetListTypesQuery query, CancellationToken ct = default)
     {
         var types = await db.ListTypes
+            .TagWith("Types")
             .AsNoTracking()
             .Include(type => type.Categories)
             .Where(type => type.OwnerId == currentUser.Id)

@@ -6,7 +6,7 @@ internal sealed class DeleteListTypeHandler(IAppDbContext db, ICurrentUser curre
     public async Task Handle(DeleteListTypeCommand command, CancellationToken ct = default)
     {
         var type = await db.ListTypes.GetOwnedAsync(command.ListTypeId, currentUser, ct);
-        if (await db.TodoLists.AnyAsync(list => list.ListTypeId == type.Id, ct))
+        if (await db.TodoLists.TagWith("Lists").AnyAsync(list => list.ListTypeId == type.Id, ct))
         {
             throw new ConflictException($"{type.Name} still has lists. Delete them first.");
         }

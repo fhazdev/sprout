@@ -11,5 +11,7 @@ internal sealed class Allowlist(IAppDbContext db, IOptions<AccessOptions> option
     public bool IsAppOwner(string email) => email == _ownerEmail;
 
     public async Task<bool> IsApprovedAsync(string email, CancellationToken ct) =>
-        IsAppOwner(email) || await db.ApprovedEmails.AnyAsync(approved => approved.Email == email, ct);
+        IsAppOwner(email) || await db.ApprovedEmails
+            .TagWith("Approval")
+            .AnyAsync(approved => approved.Email == email, ct);
 }

@@ -40,7 +40,10 @@ internal sealed class SignInHandler(IAppDbContext db, ISignIn signIn, Allowlist 
     }
 
     private Task<User?> FindAsync(CancellationToken ct) =>
-        db.Users.AsNoTracking().SingleOrDefaultAsync(user => user.SignInId == signIn.Id, ct);
+        db.Users
+            .TagWith("Account")
+            .AsNoTracking()
+            .SingleOrDefaultAsync(user => user.SignInId == signIn.Id, ct);
 
     private async Task<User> CreateOrLinkAsync(CancellationToken ct)
     {
@@ -53,7 +56,7 @@ internal sealed class SignInHandler(IAppDbContext db, ISignIn signIn, Allowlist 
             throw new NotApprovedException();
         }
 
-        var user = await db.Users.SingleOrDefaultAsync(user => user.Email == email, ct);
+        var user = await db.Users.TagWith("AccountByEmail").SingleOrDefaultAsync(user => user.Email == email, ct);
         if (user is null)
         {
             user = User.Create(signIn.Id, email, profile.Name);
@@ -72,6 +75,7 @@ internal sealed class SignInHandler(IAppDbContext db, ISignIn signIn, Allowlist 
     private async Task AcceptInvitationsAsync(User user, CancellationToken ct)
     {
         var invitations = await db.ListMembers
+            .TagWith("Invitations")
             .Where(member => member.InvitedEmail == user.Email && member.Status == MembershipStatus.Invited)
             .ToListAsync(ct);
 

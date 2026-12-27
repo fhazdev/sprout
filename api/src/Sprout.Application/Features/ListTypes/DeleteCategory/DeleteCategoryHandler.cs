@@ -7,7 +7,10 @@ internal sealed class DeleteCategoryHandler(IAppDbContext db, ICurrentUser curre
         DeleteCategoryCommand command, CancellationToken ct = default)
     {
         var type = await db.GetTypeWithCategoryAsync(command.ListTypeId, command.CategoryId, currentUser, ct);
-        var items = await db.TodoItems.Where(item => item.CategoryId == command.CategoryId).ToListAsync(ct);
+        var items = await db.TodoItems
+            .TagWith("Items")
+            .Where(item => item.CategoryId == command.CategoryId)
+            .ToListAsync(ct);
 
         foreach (var item in items)
         {

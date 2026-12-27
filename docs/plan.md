@@ -209,9 +209,25 @@ Every operation is logged, and the app owner gets a report page in the web app. 
 
 - **Trace ID:** every log line for a request shares one, so an error can be followed from the request to its queries.
 - **Query names:** come from the slice, such as `GetList.Items`. A test fails if a query has no name.
-- **Rows scanned:** Postgres only reports this through `EXPLAIN ANALYZE`, which runs the query again. Every read is measured locally and in tests. In dev and prod, only reads slower than 200 ms and a 5% sample are measured. Writes are never run twice, so they only report rows changed.
+- **Rows scanned:** Postgres only reports this through `EXPLAIN ANALYZE`, which runs the query again. Every read is measured locally and in tests. In dev and prod, only reads slower than 200 ms and a 5% sample are measured. Writes are never run twice, so they only report rows changed. Time spent measuring is left out of the logged times.
+- **App version:** the web and Android apps send it with every request, as `X-Sprout-Client: web/1.4.0` or `android/1.4.0`.
 - **Visits:** one per browser session, and a new one after 30 minutes idle. A session cookie holds only the time of last activity. Signed-out visitors count too, so this endpoint is public and tightly rate-limited.
 - **Privacy:** item text, emails, tokens, IP addresses and query values are never logged. The privacy page explains what is recorded.
+
+### Log lines
+
+The API writes one JSON object per line. The daily job tells them apart by their fields.
+
+| Line | Fields |
+|---|---|
+| Request | `Method`, `Route`, `Status`, `Ms`, and when they apply `Code` (why it was refused), `Client` and `ColdStart` |
+| Command or query | `Operation`, `Outcome` (`Ok` or the type of error), `Ms` |
+| Database query | `Query`, `Rows`, `Ms`, and when measured `Scanned`, `Indexes` and `FullScans`. A failed one has `Error` in place of `Rows` |
+| Read that could not be measured | `MeasuredQuery`, `MeasureError`. The query itself worked, and has its own line |
+| Unexpected error | `Exception`, with the types and stack traces but not the messages, which can hold private text |
+| Slow connection | `ConnectMs`, when connecting takes 100 ms or more. It usually means that Neon was asleep |
+
+All of them have the trace ID in `@tr`. Lambda reports its own cold start times.
 
 ### How it works
 
@@ -260,7 +276,7 @@ The alert address comes from configuration and is never committed.
 
 ### Cost
 
-Expected cost is $0 a month. The estimate assumes 10,000 requests a month at about 5 KB of logs each.
+Expected cost is $0 a month. The estimate assumes 10,000 requests a month at about 5 KB of logs each. In the API's tests, a request logs 2.3 KB on average.
 
 | Item | Expected use | Free each month |
 |---|---|---|
@@ -308,7 +324,7 @@ Each milestone is delivered as one or more pull requests.
 3. **Dev environment:** AWS accounts, Terraform, Cognito, Neon, sample lists, log retention, budget alerts, and an Android sign-in test.
    The test is a bare Android app that only signs in through Cognito on dev, tried on a real phone.
    *Done when an approved Google account can load the sample lists from the dev API, and the choice between Cognito and the native picker is made.*
-4. **Web app:** ported screens, Google sign-in, "not approved" screen, privacy page, account deletion, daily telemetry job, report page and Playwright tests.
+4. **Web app:** ported screens, Google sign-in, "not approved" screen, privacy page, account deletion, visit tracking, daily telemetry job, report page and Playwright tests.
    *Done when every Playwright journey passes, prod is live at `sprout.franciscoherrera.me`, a test alert has reached your inbox, the report page shows real data, and a manual backup has been restored once as a test.*
 5. **Android app:** all screens, offline reading, Play internal testing.
    *Done when the app installs from the Play internal testing link.*

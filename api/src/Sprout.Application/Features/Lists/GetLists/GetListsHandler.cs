@@ -9,6 +9,7 @@ internal sealed class GetListsHandler(IAppDbContext db, ICurrentUser currentUser
     public async Task<IReadOnlyList<ListSummaryResponse>> Handle(GetListsQuery query, CancellationToken ct = default)
     {
         var lists = await db.TodoLists
+            .TagWith("Lists")
             .VisibleTo(currentUser.Id)
             .OrderByDescending(list => list.UpdatedAt)
             .Select(list => new
@@ -29,6 +30,7 @@ internal sealed class GetListsHandler(IAppDbContext db, ICurrentUser currentUser
         var members = (await db.ListMembers
                 .Where(member => listIds.Contains(member.TodoListId))
                 .ToRows(db.Users)
+                .TagWith("Members")
                 .ToListAsync(ct))
             .ToLookup(member => member.TodoListId, member => MemberResponse.From(member, currentUser.Id));
 
