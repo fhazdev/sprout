@@ -51,7 +51,7 @@ api/
           SetItemCompleted/
         Lists/
           GetList/            query, handler, response
-    Sprout.Infrastructure/    EF Core, migrations, Cognito
+    Sprout.Infrastructure/    EF Core, migrations, Cognito, settings from AWS
     Sprout.Api/
       Features/
         Items/AddItem.cs      one endpoint per use case
@@ -143,7 +143,9 @@ flowchart LR
 - **Tags:** every resource gets `Project=Sprout`, `Environment` and `ManagedBy=Terraform` from the provider's default tags. Log groups are created in Terraform so that they are tagged too.
 - **Region:** everything runs in `us-west-2`, except CloudFront certificates, which AWS requires in `us-east-1`.
 - **DNS:** stays on Cloudflare. Each environment needs one CNAME to CloudFront, set to DNS only, and one to validate its certificate.
-- **Secrets:** held in SSM Parameter Store and kept out of Terraform state.
+- **Secrets:** held in SSM Parameter Store. The API reads its own when it starts. The Google client secret is also in Terraform's state, because AWS returns it with the sign-in settings. The state is in a private, encrypted bucket in each account.
+- **Two Terraform folders:** `infra/bootstrap` is applied by hand, once per account. It holds the state bucket, GitHub's access and the certificate. `infra` is the environment, and is applied by deployments.
+- **API code:** Terraform creates the function, and each deployment replaces its code.
 - **No VPC:** Neon is reached over TLS, which avoids paying for a NAT gateway.
 - **Page routing:** a CloudFront Function serves the web app's routes. CloudFront's custom error pages would replace the API's real 404s with the home page.
 
@@ -156,7 +158,7 @@ flowchart LR
 | Sign-in | Dev Cognito pool | Dev Cognito pool | Prod Cognito pool |
 | Data | Sample lists | Sample lists | Real lists |
 
-Neon is created by hand, following [setup/neon.md](setup/neon.md). Its Terraform provider is in beta, and a bad plan could replace the production database.
+AWS accounts and Google sign-in follow [setup/aws.md](setup/aws.md). Neon is created by hand, following [setup/neon.md](setup/neon.md). Its Terraform provider is in beta, and a bad plan could replace the production database.
 
 ## Delivery
 
@@ -271,8 +273,9 @@ Neon clears Postgres statistics whenever it sleeps, so the index reports use the
 | The daily job failed, prod only | CloudWatch alarm |
 | Neon reaches 80% or 100% of a free limit | Neon, built in |
 | CloudWatch costs reach $2 a month in prod or $1 in dev | AWS Budgets |
+| All AWS costs reach $5 a month in either account | AWS Budgets |
 
-The alert address comes from configuration and is never committed.
+The alert address is saved in SSM and is never committed.
 
 ### Cost
 
@@ -286,6 +289,8 @@ Expected cost is $0 a month. The estimate assumes 10,000 requests a month at abo
 | Scheduled runs | About 30 | 14 million |
 | AWS Budgets | 4 | Unlimited without actions |
 | Neon compute for the daily job | Under 1 hour | 100 hours, shared with the app |
+
+AWS shares these free amounts between all accounts in the organization, including the existing one.
 
 If the CloudWatch budget alert arrives, review telemetry and decide what to keep. The first things to cut are the sample rate, how long detail is kept, and per-query logs.
 
@@ -322,6 +327,7 @@ Each milestone is delivered as one or more pull requests.
 2. **API:** domain, slices, EF migrations, allowlist and telemetry logging, running locally. Delivered as three pull requests: domain and database, then slices with sign-in and the allowlist, then telemetry.
    *Done when the integration tests pass against real Postgres, and every query logs its name, duration, and rows scanned and returned.*
 3. **Dev environment:** AWS accounts, Terraform, Cognito, Neon, sample lists, log retention, budget alerts, and an Android sign-in test.
+   Delivered as three pull requests: Terraform, then deployments with migrations and sample lists, then the sign-in test.
    The test is a bare Android app that only signs in through Cognito on dev, tried on a real phone.
    *Done when an approved Google account can load the sample lists from the dev API, and the choice between Cognito and the native picker is made.*
 4. **Web app:** ported screens, Google sign-in, "not approved" screen, privacy page, account deletion, visit tracking, daily telemetry job, report page and Playwright tests.
@@ -339,8 +345,8 @@ These need account access or payment, so they cannot be automated:
 - [x] Install Android Studio, which includes a JDK
 - [x] Create the SonarQube Cloud organization from GitHub
 - [x] In SonarQube Cloud, turn off automatic analysis and turn on secretless analysis for GitHub Actions
-- [ ] Create the AWS Organization and the two member accounts
-- [ ] Create a Google OAuth client for each environment
-- [ ] Add the Cloudflare DNS records
+- [ ] Create the AWS Organization and the two member accounts: [setup/aws.md](setup/aws.md)
+- [ ] Set up dev, including its Google OAuth client and DNS records: [setup/aws.md](setup/aws.md#2-choose-the-account)
+- [ ] Set up prod in the same way, in milestone 4
 - [ ] Create a Neon API key for usage figures: [setup/neon.md](setup/neon.md#8-create-an-api-key-for-usage-figures)
 - [ ] Confirm the alert emails from AWS. No alarm emails arrive until you accept the subscription

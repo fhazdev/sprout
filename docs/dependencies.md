@@ -28,6 +28,7 @@ Some of these are planned in [plan.md](plan.md) and not installed yet.
 | ASP.NET Core OpenApi | API document, used to generate the clients |
 | Scalar | API reference page in development |
 | Amazon.Lambda.AspNetCoreServer.Hosting | Running ASP.NET Core on Lambda |
+| AWS SDK for .NET (SSM) | Reading settings from Parameter Store |
 | AWS SDK for .NET (CloudWatch Logs, Budgets) | Daily telemetry job |
 | xUnit, Shouldly, NSubstitute | Tests |
 | Microsoft.Testing.Extensions.CodeCoverage | Test coverage |
@@ -59,6 +60,6 @@ Some of these are planned in [plan.md](plan.md) and not installed yet.
 
 | Tool | Used for |
 |---|---|
-| Terraform | AWS infrastructure |
+| Terraform, with its AWS and Archive providers | AWS infrastructure |
 | Docker | Local Postgres and tests |
 | dotnet-sonarscanner | Sends results to SonarQube Cloud from CI |

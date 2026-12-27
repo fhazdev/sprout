@@ -87,7 +87,7 @@ Neon shows a `postgresql://` URL, but .NET needs this format:
 Host=<host>;Database=sprout;Username=<role>;Password=<password>;SSL Mode=VerifyFull;Channel Binding=Require
 ```
 
-Keep the four strings in your password manager. They move to AWS SSM Parameter Store in milestone 3. Never commit them, because this repo is public.
+Keep the four strings in your password manager. The app and migrations read them from AWS, where [aws.md](aws.md#6-save-the-settings) saves them. Never commit them, because this repo is public.
 
 ## 6. Check it works
 
