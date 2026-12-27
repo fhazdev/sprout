@@ -11,7 +11,9 @@ import {
   id = local.state_bucket
 }
 
-resource "aws_s3_bucket" "state" {
+# No access logs: they need a second bucket, and only this account's administrators and GitHub's
+# two roles can read this one.
+resource "aws_s3_bucket" "state" { # NOSONAR terraform:S6258
   bucket = local.state_bucket
 
   lifecycle {

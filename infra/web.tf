@@ -1,4 +1,5 @@
-resource "aws_s3_bucket" "web" {
+# No access logs: it holds only the public website's files, and only CloudFront serves them.
+resource "aws_s3_bucket" "web" { # NOSONAR terraform:S6258
   bucket = "${local.name}-web-${data.aws_caller_identity.current.account_id}"
 }
 
@@ -122,7 +123,9 @@ resource "aws_cloudfront_response_headers_policy" "web" {
   }
 }
 
-resource "aws_cloudfront_distribution" "main" {
+# No access logs: they record visitors' IP addresses by default, which Sprout never keeps. API
+# Gateway logs the API requests without them.
+resource "aws_cloudfront_distribution" "main" { # NOSONAR terraform:S6258
   comment             = local.name
   enabled             = true
   is_ipv6_enabled     = true

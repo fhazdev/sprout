@@ -35,7 +35,9 @@ resource "aws_budgets_budget" "main" {
   }
 }
 
-resource "aws_sns_topic" "alerts" {
+# Not encrypted with a key: CloudWatch can't publish with the free AWS one, and our own costs $1 a
+# month. The messages only say that an alarm went off.
+resource "aws_sns_topic" "alerts" { # NOSONAR terraform:S6327
   count = local.is_prod ? 1 : 0
 
   name = "${local.name}-alerts"
