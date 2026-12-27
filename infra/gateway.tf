@@ -31,6 +31,9 @@ resource "aws_apigatewayv2_integration" "api" {
   integration_type       = "AWS_PROXY"
   integration_uri        = aws_lambda_function.api.invoke_arn
   payload_format_version = "2.0"
+
+  # The API logs this, which links its log lines to the gateway's.
+  request_parameters = { "overwrite:header.X-Gateway-Request-Id" = "$context.requestId" }
 }
 
 resource "aws_apigatewayv2_route" "main" {

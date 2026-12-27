@@ -5,18 +5,23 @@ locals {
   # gh api repos/fhazdev/sprout/actions/oidc/customization/sub
   github_repo = "repo:fhazdev@4829198/sprout@1509458099"
 
-  github_roles = {
-    # Used by pull requests. GitHub never gives a token to pull requests from forks.
-    plan = {
-      subject = "${local.github_repo}:pull_request"
-      policy  = "arn:aws:iam::aws:policy/ReadOnlyAccess"
-    }
-    # Used by deployments. The GitHub environment must only allow the main branch.
-    deploy = {
-      subject = "${local.github_repo}:environment:${var.environment}"
-      policy  = "arn:aws:iam::aws:policy/PowerUserAccess"
-    }
-  }
+  github_roles = merge(
+    {
+      # Used by deployments. The GitHub environment must only allow the main branch.
+      deploy = {
+        subject = "${local.github_repo}:environment:${var.environment}"
+        policy  = "arn:aws:iam::aws:policy/PowerUserAccess"
+      }
+    },
+    # Used by pull requests. Any tool that runs in one could use this role, so prod does not have it. GitHub never
+    # gives a token to pull requests from forks. It cannot lock the state, so its plans need -lock=false.
+    var.environment == "dev" ? {
+      plan = {
+        subject = "${local.github_repo}:pull_request"
+        policy  = "arn:aws:iam::aws:policy/ReadOnlyAccess"
+      }
+    } : {}
+  )
 }
 
 resource "aws_iam_openid_connect_provider" "github" {
@@ -63,37 +68,46 @@ resource "aws_iam_role_policy_attachment" "github" {
   policy_arn = each.value.policy
 }
 
-# A plan reads the settings under /terraform, but never needs the database passwords.
+# ReadOnlyAccess reads far more than a plan needs. A plan does need the state, and the settings under /terraform.
 data "aws_iam_policy_document" "github_plan" {
   statement {
-    effect  = "Deny"
-    actions = ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath", "ssm:GetParameterHistory"]
-    resources = [
-      for folder in ["api", "migrations"] :
-      "arn:aws:ssm:us-west-2:${data.aws_caller_identity.current.account_id}:parameter/sprout/${var.environment}/${folder}*"
-    ]
+    sid           = "OtherSettings"
+    effect        = "Deny"
+    actions       = ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParameterHistory"]
+    not_resources = ["arn:aws:ssm:us-west-2:${data.aws_caller_identity.current.account_id}:parameter/sprout/${var.environment}/terraform/*"]
   }
 
-  # Reading by path is checked against the path that was asked for, so this covers its parents too.
   statement {
-    effect    = "Deny"
-    actions   = ["ssm:GetParametersByPath"]
+    sid    = "PeopleAndLogs"
+    effect = "Deny"
+    actions = [
+      "cognito-idp:Admin*",
+      "cognito-idp:ListUsers",
+      "cognito-idp:ListUsersInGroup",
+      "logs:FilterLogEvents",
+      "logs:GetLog*",
+      "logs:GetQueryResults",
+      "logs:StartLiveTail",
+      "logs:StartQuery",
+      "ssm:GetParametersByPath",
+    ]
     resources = ["*"]
   }
 }
 
 resource "aws_iam_role_policy" "github_plan" {
-  name   = "no-database-passwords"
+  count = contains(keys(local.github_roles), "plan") ? 1 : 0
+
+  name   = "only-what-a-plan-needs"
   role   = aws_iam_role.github["plan"].name
   policy = data.aws_iam_policy_document.github_plan.json
 }
 
-# PowerUserAccess cannot manage roles, and the API needs one. This allows Sprout's own roles, but not the two above.
+# PowerUserAccess cannot manage roles, and the API needs one. This allows Sprout's own roles, but not the ones above.
 data "aws_iam_policy_document" "github_deploy" {
   statement {
+    sid = "ManageRoles"
     actions = [
-      "iam:AttachRolePolicy",
-      "iam:CreateRole",
       "iam:DeleteRole",
       "iam:DeleteRolePolicy",
       "iam:DetachRolePolicy",
@@ -104,7 +118,6 @@ data "aws_iam_policy_document" "github_deploy" {
       "iam:ListRolePolicies",
       "iam:ListRoleTags",
       "iam:PassRole",
-      "iam:PutRolePolicy",
       "iam:TagRole",
       "iam:UntagRole",
       "iam:UpdateAssumeRolePolicy",
@@ -113,7 +126,22 @@ data "aws_iam_policy_document" "github_deploy" {
     resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/${local.name}-*"]
   }
 
+  # Without this limit, a deployment could give a new role full access and then use it. With it, no role can do more
+  # than PowerUserAccess, which cannot change anyone's access.
   statement {
+    sid       = "GiveAccessWithinLimit"
+    actions   = ["iam:AttachRolePolicy", "iam:CreateRole", "iam:PutRolePolicy"]
+    resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/${local.name}-*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "iam:PermissionsBoundary"
+      values   = ["arn:aws:iam::aws:policy/PowerUserAccess"]
+    }
+  }
+
+  statement {
+    sid         = "NotItsOwnAccess"
     effect      = "Deny"
     not_actions = ["iam:Get*", "iam:List*"]
     resources   = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/${local.name}-github-*"]

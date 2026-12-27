@@ -56,6 +56,11 @@ run "dev" {
   }
 
   assert {
+    condition     = aws_iam_role.api.permissions_boundary == "arn:aws:iam::aws:policy/PowerUserAccess"
+    error_message = "Without this limit, deployments cannot manage the API's role."
+  }
+
+  assert {
     condition = alltrue([
       for client in aws_cognito_user_pool_client.app : client.allowed_oauth_scopes == toset(["openid", "email", "profile"])
     ])

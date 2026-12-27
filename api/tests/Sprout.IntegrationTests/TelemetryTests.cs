@@ -72,6 +72,21 @@ public sealed class TelemetryTests(SproutApi api)
     }
 
     [Fact]
+    public async Task The_gateways_request_id_is_logged_only_if_it_looks_like_one()
+    {
+        var maya = await api.NewMemberAsync();
+
+        foreach (var id in (string[])["JKJaXmPLvHcESHA=", "maya@example.com", ""])
+        {
+            maya.UseHeader("X-Gateway-Request-Id", id);
+            await maya.SendAsync(HttpMethod.Get, "lists");
+        }
+
+        (await api.Logs.ForAsync(maya)).Where(line => line.Properties.ContainsKey("GatewayRequestId"))
+            .ShouldHaveSingleItem().Properties["GatewayRequestId"].ShouldBe(new ScalarValue("JKJaXmPLvHcESHA="));
+    }
+
+    [Fact]
     public async Task The_app_version_is_logged_only_if_it_looks_like_one()
     {
         var maya = await api.NewMemberAsync();

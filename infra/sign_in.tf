@@ -10,14 +10,14 @@ locals {
 
   clients = {
     web = {
-      callback_urls        = [for address in local.web_addresses : "${address}/auth/callback"]
-      logout_urls          = [for address in local.web_addresses : "${address}/"]
-      refresh_token_expiry = 30
+      callback_urls      = [for address in local.web_addresses : "${address}/auth/callback"]
+      logout_urls        = [for address in local.web_addresses : "${address}/"]
+      refresh_token_days = 30
     }
     android = {
-      callback_urls        = ["${local.android_scheme}://auth/callback"]
-      logout_urls          = ["${local.android_scheme}://auth/signed-out"]
-      refresh_token_expiry = 90
+      callback_urls      = ["${local.android_scheme}://auth/callback"]
+      logout_urls        = ["${local.android_scheme}://auth/signed-out"]
+      refresh_token_days = 90
     }
   }
 }
@@ -94,7 +94,7 @@ resource "aws_cognito_user_pool_client" "app" {
 
   access_token_validity  = 60
   id_token_validity      = 60
-  refresh_token_validity = each.value.refresh_token_expiry
+  refresh_token_validity = each.value.refresh_token_days
 
   token_validity_units {
     access_token  = "minutes"

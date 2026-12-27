@@ -92,6 +92,7 @@ The web app passes `/api` requests to the API, so open <http://localhost:5173>.
 cd api; dotnet format; dotnet test            # Docker must be running
 cd web; npm run format; npm run build; npm test
 cd infra; terraform fmt -recursive; terraform init -backend=false; terraform validate; terraform test
+cd infra/bootstrap; terraform init -backend=false; terraform validate; terraform test
 ```
 
 GitHub Actions runs the same checks and SonarQube on every pull request.

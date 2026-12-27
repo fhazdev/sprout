@@ -143,8 +143,9 @@ flowchart LR
 - **Tags:** every resource gets `Project=Sprout`, `Environment` and `ManagedBy=Terraform` from the provider's default tags. Log groups are created in Terraform so that they are tagged too.
 - **Region:** everything runs in `us-west-2`, except CloudFront certificates, which AWS requires in `us-east-1`.
 - **DNS:** stays on Cloudflare. Each environment needs one CNAME to CloudFront, set to DNS only, and one to validate its certificate.
-- **Secrets:** held in SSM Parameter Store. The API reads its own when it starts. The Google client secret is also in Terraform's state, because AWS returns it with the sign-in settings. The state is in a private, encrypted bucket in each account.
+- **Secrets:** held in SSM Parameter Store. The API reads its own when it starts. Terraform's state also holds the settings that Terraform reads: the Google client ID and secret, and the alert address. The state is in a private, encrypted bucket in each account.
 - **Two Terraform folders:** `infra/bootstrap` is applied by hand, once per account. It holds the state bucket, GitHub's access and the certificate. `infra` is the environment, and is applied by deployments.
+- **GitHub's access:** pull requests can only read dev, and not its users, logs or database passwords. They can read dev's Google client secret, because a Terraform plan needs it. Deployments cannot change their own access, or give a role more access than they have.
 - **API code:** Terraform creates the function, and each deployment replaces its code.
 - **No VPC:** Neon is reached over TLS, which avoids paying for a NAT gateway.
 - **Page routing:** a CloudFront Function serves the web app's routes. CloudFront's custom error pages would replace the API's real 404s with the home page.
@@ -162,7 +163,7 @@ AWS accounts and Google sign-in follow [setup/aws.md](setup/aws.md). Neon is cre
 
 ## Delivery
 
-1. **Pull request:** build, all [tests](#testing), Biome, SonarQube and a Terraform plan. GitHub does not block a merge when a check fails, so look before merging.
+1. **Pull request:** build, all [tests](#testing), Biome, SonarQube and a Terraform plan for dev. GitHub does not block a merge when a check fails, so look before merging.
 2. **Merge to `main`:** deploys to dev, then runs the Playwright deploy check.
 3. **Prod:** promotes the same build after manual approval in GitHub, then runs the same check.
 
@@ -180,6 +181,7 @@ AWS accounts and Google sign-in follow [setup/aws.md](setup/aws.md). Neon is cre
 | API integration | HTTP requests through the real API to a real Postgres | xUnit, WebApplicationFactory, Testcontainers |
 | Web | Components and hooks | Vitest, Testing Library |
 | End to end | Main journeys through the web app, API and Postgres | Playwright |
+| Infrastructure | Settings that differ between dev and prod, and GitHub's access | `terraform test`, with a simulated AWS |
 
 - **API integration tests** have their own project. They cover success, validation and permissions for every endpoint. The handler tests ported from todo-app run here too, because its in-memory database skips Postgres constraints and SQL.
 - **End-to-end tests** live in `web/e2e/` and stay few, because they are the slowest. They run in Chromium at desktop and phone sizes.
@@ -209,7 +211,7 @@ Every operation is logged, and the app owner gets a report page in the web app. 
 | Database | Name, duration and rows returned or changed for every query, plus time spent waiting for Neon to wake |
 | Web app | Visits, page load times and errors |
 
-- **Trace ID:** every log line for a request shares one, so an error can be followed from the request to its queries.
+- **Trace ID:** every API log line for a request shares one, so an error can be followed from the request to its queries. API Gateway cannot log it, so it logs a request ID that the API's request line repeats.
 - **Query names:** come from the slice, such as `GetList.Items`. A test fails if a query has no name.
 - **Rows scanned:** Postgres only reports this through `EXPLAIN ANALYZE`, which runs the query again. Every read is measured locally and in tests. In dev and prod, only reads slower than 200 ms and a 5% sample are measured. Writes are never run twice, so they only report rows changed. Time spent measuring is left out of the logged times.
 - **App version:** the web and Android apps send it with every request, as `X-Sprout-Client: web/1.4.0` or `android/1.4.0`.
@@ -222,7 +224,7 @@ The API writes one JSON object per line. The daily job tells them apart by their
 
 | Line | Fields |
 |---|---|
-| Request | `Method`, `Route`, `Status`, `Ms`, and when they apply `Code` (why it was refused), `Client` and `ColdStart` |
+| Request | `Method`, `Route`, `Status`, `Ms`, and when they apply `Code` (why it was refused), `Client`, `GatewayRequestId` and `ColdStart` |
 | Command or query | `Operation`, `Outcome` (`Ok` or the type of error), `Ms` |
 | Database query | `Query`, `Rows`, `Ms`, and when measured `Scanned`, `Indexes` and `FullScans`. A failed one has `Error` in place of `Rows` |
 | Read that could not be measured | `MeasuredQuery`, `MeasureError`. The query itself worked, and has its own line |

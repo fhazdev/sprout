@@ -81,6 +81,7 @@ jobs:
       - run: terraform test
       - run: terraform -chdir=bootstrap init -backend=false
       - run: terraform -chdir=bootstrap validate
+      - run: terraform -chdir=bootstrap test
 
   sonarqube:
     name: SonarQube

@@ -8,7 +8,7 @@ Some of these are planned in [plan.md](plan.md) and not installed yet.
 
 | Service | Used for |
 |---|---|
-| AWS | Hosting: CloudFront, S3, API Gateway, Lambda, Cognito, SSM, CloudWatch, SNS, EventBridge Scheduler, Budgets |
+| AWS | Hosting: CloudFront, S3, API Gateway, Lambda, Cognito, SSM, Certificate Manager, CloudWatch, SNS, EventBridge Scheduler, Budgets |
 | Neon | Postgres for dev and prod |
 | Google Cloud | OAuth client for Google sign-in |
 | Google Play Console | Android internal testing |
@@ -61,5 +61,6 @@ Some of these are planned in [plan.md](plan.md) and not installed yet.
 | Tool | Used for |
 |---|---|
 | Terraform, with its AWS and Archive providers | AWS infrastructure |
+| AWS CLI, PowerShell 7 | Setting up AWS by hand |
 | Docker | Local Postgres and tests |
 | dotnet-sonarscanner | Sends results to SonarQube Cloud from CI |

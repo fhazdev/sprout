@@ -7,7 +7,7 @@ locals {
 
   log_retention_days = local.is_prod ? 30 : 7
 
-  parameters = "/sprout/${var.environment}"
+  parameter_path = "/sprout/${var.environment}"
 }
 
 # Stops the run if the environment does not match the AWS account, because each account has only its own bucket.
@@ -19,5 +19,5 @@ data "aws_s3_bucket" "state" {
 data "aws_ssm_parameter" "settings" {
   for_each = toset(["alert-email", "google-client-id", "google-client-secret"])
 
-  name = "${local.parameters}/terraform/${each.key}"
+  name = "${local.parameter_path}/terraform/${each.key}"
 }

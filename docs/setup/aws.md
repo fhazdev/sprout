@@ -96,7 +96,7 @@ In the [Google Cloud Console](https://console.cloud.google.com):
 
 ## 6. Save the settings
 
-These stay out of the repo. Paste this into the terminal, then paste each value when asked. What you paste is hidden, and is not kept in your command history.
+These stay out of the repo. Paste this function into the terminal first:
 
 ```powershell
 function Save-SproutSetting($Name) {
@@ -104,7 +104,11 @@ function Save-SproutSetting($Name) {
     aws ssm put-parameter --name "/sprout/dev/$Name" --type SecureString --value $value `
         --tags Key=Project,Value=Sprout Key=Environment,Value=dev
 }
+```
 
+Then run these **one at a time**, and paste each value when asked. If you paste them all at once, the next command could be saved as a value. What you paste is hidden, and is not kept in your command history.
+
+```powershell
 Save-SproutSetting "terraform/alert-email"          # where cost alerts are sent
 Save-SproutSetting "terraform/google-client-id"
 Save-SproutSetting "terraform/google-client-secret"
@@ -126,6 +130,8 @@ cd ..
 
 Read the plan before you accept it. The first run takes several minutes, mostly for CloudFront.
 
+If it stops with "Your account must be verified before you can add new CloudFront resources", open a case with AWS Support from this account. New accounts can get this. Run the last `terraform apply` again once they confirm.
+
 Then add the CNAME it prints as `dns_record` in Cloudflare, set to **DNS only**.
 
 The address will not work yet. The API and web app are empty until the first deployment.
@@ -136,5 +142,5 @@ For prod, AWS also emails you to confirm the alarm subscription. No alarms arriv
 
 - **Switching between dev and prod:** repeat step 2, then the `terraform init` line. Terraform stops if the environment does not match the account.
 - **Changing the Google secret:** save the new one, then run step 7 again.
-- **The state is private.** It holds the Google secret, because AWS includes it when Terraform reads the sign-in settings. Never copy the state out of its bucket.
-- **Bootstrap changes** are applied by hand, by running step 3 again without the first command. GitHub Actions cannot change its own access.
+- **The state is private.** It holds the Google secret and the alert address, because Terraform reads them. Never copy the state out of its bucket.
+- **Bootstrap changes** are applied by hand, by running step 3 again without the first command. GitHub Actions cannot change its own access, and pull requests have no access to prod.

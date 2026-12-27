@@ -25,13 +25,16 @@ data "aws_iam_policy_document" "api" {
   statement {
     sid       = "ReadSettings"
     actions   = ["ssm:GetParametersByPath"]
-    resources = ["arn:aws:ssm:us-west-2:${data.aws_caller_identity.current.account_id}:parameter${local.parameters}/api"]
+    resources = ["arn:aws:ssm:us-west-2:${data.aws_caller_identity.current.account_id}:parameter${local.parameter_path}/api"]
   }
 }
 
 resource "aws_iam_role" "api" {
   name               = "${local.name}-api"
   assume_role_policy = data.aws_iam_policy_document.api_trust.json
+
+  # Deployments can only manage roles that have this limit. See bootstrap/github.tf.
+  permissions_boundary = "arn:aws:iam::aws:policy/PowerUserAccess"
 }
 
 resource "aws_iam_role_policy" "api" {
@@ -67,7 +70,7 @@ resource "aws_lambda_function" "api" {
         # Leaves the API's own JSON lines as they are, instead of adding the time and request ID in front.
         AWS_LAMBDA_HANDLER_LOG_FORMAT = "Unformatted"
 
-        ParameterStore__Path                       = "${local.parameters}/api"
+        ParameterStore__Path                       = "${local.parameter_path}/api"
         Authentication__Schemes__Bearer__Authority = local.token_issuer
       },
       {
