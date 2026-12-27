@@ -12,6 +12,9 @@ internal static partial class RequestLog
     /// <summary>The apps send their name and version in this header, such as "web/1.4.0".</summary>
     private const string ClientHeader = "X-Sprout-Client";
 
+    /// <summary>API Gateway sends its own ID for the request in this header, and logs it too.</summary>
+    private const string GatewayRequestHeader = "X-Gateway-Request-Id";
+
     private static int _hasAnswered;
 
     /// <summary>
@@ -66,6 +69,12 @@ internal static partial class RequestLog
             yield return Property("Client", client);
         }
 
+        var gatewayRequestId = context.Request.Headers[GatewayRequestHeader].ToString();
+        if (GatewayRequestId().IsMatch(gatewayRequestId))
+        {
+            yield return Property("GatewayRequestId", gatewayRequestId);
+        }
+
         if (Interlocked.Exchange(ref _hasAnswered, 1) == 0)
         {
             yield return Property("ColdStart", true);
@@ -76,4 +85,7 @@ internal static partial class RequestLog
 
     [GeneratedRegex(@"^(web|android)/[0-9.]{1,20}\z")]
     private static partial Regex Client();
+
+    [GeneratedRegex(@"^[A-Za-z0-9+/=_-]{1,64}\z")]
+    private static partial Regex GatewayRequestId();
 }

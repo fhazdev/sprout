@@ -6,16 +6,20 @@ using Sprout.Api.Features;
 using Sprout.Api.Telemetry;
 using Sprout.Application;
 using Sprout.Infrastructure;
+using Sprout.Infrastructure.Settings;
 
 var builder = WebApplication.CreateBuilder(args);
 
+await builder.Configuration.AddParameterStoreAsync();
 builder.AddLogging();
 builder.Services
     .AddApplication()
     .AddInfrastructure()
     .AddAccess()
     .AddErrorResponses()
-    .AddOpenApi();
+    .AddOpenApi()
+    // Does nothing unless the API is running on Lambda.
+    .AddAWSLambdaHosting(LambdaEventSource.HttpApi);
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));

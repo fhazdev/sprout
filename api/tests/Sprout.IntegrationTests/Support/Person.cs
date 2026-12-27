@@ -82,10 +82,12 @@ public sealed class Person(HttpClient http, string signInId, string email)
     /// <summary>Sends a request, whatever the answer.</summary>
     public async Task TrySendAsync(HttpMethod method, string path) => (await SendAnyAsync(method, path, null)).Dispose();
 
-    public void UseClient(string client)
+    public void UseClient(string client) => UseHeader("X-Sprout-Client", client);
+
+    public void UseHeader(string name, string value)
     {
-        http.DefaultRequestHeaders.Remove("X-Sprout-Client");
-        http.DefaultRequestHeaders.TryAddWithoutValidation("X-Sprout-Client", client);
+        http.DefaultRequestHeaders.Remove(name);
+        http.DefaultRequestHeaders.TryAddWithoutValidation(name, value);
     }
 
     /// <param name="body">Sent as it is if it is text, or as JSON if not.</param>

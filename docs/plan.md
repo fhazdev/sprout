@@ -51,7 +51,7 @@ api/
           SetItemCompleted/
         Lists/
           GetList/            query, handler, response
-    Sprout.Infrastructure/    EF Core, migrations, Cognito
+    Sprout.Infrastructure/    EF Core, migrations, Cognito, settings from AWS
     Sprout.Api/
       Features/
         Items/AddItem.cs      one endpoint per use case
@@ -143,7 +143,10 @@ flowchart LR
 - **Tags:** every resource gets `Project=Sprout`, `Environment` and `ManagedBy=Terraform` from the provider's default tags. Log groups are created in Terraform so that they are tagged too.
 - **Region:** everything runs in `us-west-2`, except CloudFront certificates, which AWS requires in `us-east-1`.
 - **DNS:** stays on Cloudflare. Each environment needs one CNAME to CloudFront, set to DNS only, and one to validate its certificate.
-- **Secrets:** held in SSM Parameter Store and kept out of Terraform state.
+- **Secrets:** held in SSM Parameter Store. The API reads its own when it starts. Terraform's state also holds the settings that Terraform reads: the Google client ID and secret, and the alert address. The state is in a private, encrypted bucket in each account.
+- **Two Terraform folders:** `infra/bootstrap` is applied by hand, once per account. It holds the state bucket, GitHub's access and the certificate. `infra` is the environment, and is applied by deployments.
+- **GitHub's access:** pull requests can only read dev, and not its users, logs or database passwords. They can read dev's Google client secret, because a Terraform plan needs it. Deployments cannot change their own access, or give a role more access than they have.
+- **API code:** Terraform creates the function, and each deployment replaces its code.
 - **No VPC:** Neon is reached over TLS, which avoids paying for a NAT gateway.
 - **Page routing:** a CloudFront Function serves the web app's routes. CloudFront's custom error pages would replace the API's real 404s with the home page.
 
@@ -156,11 +159,11 @@ flowchart LR
 | Sign-in | Dev Cognito pool | Dev Cognito pool | Prod Cognito pool |
 | Data | Sample lists | Sample lists | Real lists |
 
-Neon is created by hand, following [setup/neon.md](setup/neon.md). Its Terraform provider is in beta, and a bad plan could replace the production database.
+AWS accounts and Google sign-in follow [setup/aws.md](setup/aws.md). Neon is created by hand, following [setup/neon.md](setup/neon.md). Its Terraform provider is in beta, and a bad plan could replace the production database.
 
 ## Delivery
 
-1. **Pull request:** build, all [tests](#testing), Biome, SonarQube and a Terraform plan. GitHub does not block a merge when a check fails, so look before merging.
+1. **Pull request:** build, all [tests](#testing), Biome, SonarQube and a Terraform plan for dev. GitHub does not block a merge when a check fails, so look before merging.
 2. **Merge to `main`:** deploys to dev, then runs the Playwright deploy check.
 3. **Prod:** promotes the same build after manual approval in GitHub, then runs the same check.
 
@@ -178,6 +181,7 @@ Neon is created by hand, following [setup/neon.md](setup/neon.md). Its Terraform
 | API integration | HTTP requests through the real API to a real Postgres | xUnit, WebApplicationFactory, Testcontainers |
 | Web | Components and hooks | Vitest, Testing Library |
 | End to end | Main journeys through the web app, API and Postgres | Playwright |
+| Infrastructure | Settings that differ between dev and prod, and GitHub's access | `terraform test`, with a simulated AWS |
 
 - **API integration tests** have their own project. They cover success, validation and permissions for every endpoint. The handler tests ported from todo-app run here too, because its in-memory database skips Postgres constraints and SQL.
 - **End-to-end tests** live in `web/e2e/` and stay few, because they are the slowest. They run in Chromium at desktop and phone sizes.
@@ -207,7 +211,7 @@ Every operation is logged, and the app owner gets a report page in the web app. 
 | Database | Name, duration and rows returned or changed for every query, plus time spent waiting for Neon to wake |
 | Web app | Visits, page load times and errors |
 
-- **Trace ID:** every log line for a request shares one, so an error can be followed from the request to its queries.
+- **Trace ID:** every API log line for a request shares one, so an error can be followed from the request to its queries. API Gateway cannot log it, so it logs a request ID that the API's request line repeats.
 - **Query names:** come from the slice, such as `GetList.Items`. A test fails if a query has no name.
 - **Rows scanned:** Postgres only reports this through `EXPLAIN ANALYZE`, which runs the query again. Every read is measured locally and in tests. In dev and prod, only reads slower than 200 ms and a 5% sample are measured. Writes are never run twice, so they only report rows changed. Time spent measuring is left out of the logged times.
 - **App version:** the web and Android apps send it with every request, as `X-Sprout-Client: web/1.4.0` or `android/1.4.0`.
@@ -220,7 +224,7 @@ The API writes one JSON object per line. The daily job tells them apart by their
 
 | Line | Fields |
 |---|---|
-| Request | `Method`, `Route`, `Status`, `Ms`, and when they apply `Code` (why it was refused), `Client` and `ColdStart` |
+| Request | `Method`, `Route`, `Status`, `Ms`, and when they apply `Code` (why it was refused), `Client`, `GatewayRequestId` and `ColdStart` |
 | Command or query | `Operation`, `Outcome` (`Ok` or the type of error), `Ms` |
 | Database query | `Query`, `Rows`, `Ms`, and when measured `Scanned`, `Indexes` and `FullScans`. A failed one has `Error` in place of `Rows` |
 | Read that could not be measured | `MeasuredQuery`, `MeasureError`. The query itself worked, and has its own line |
@@ -271,8 +275,9 @@ Neon clears Postgres statistics whenever it sleeps, so the index reports use the
 | The daily job failed, prod only | CloudWatch alarm |
 | Neon reaches 80% or 100% of a free limit | Neon, built in |
 | CloudWatch costs reach $2 a month in prod or $1 in dev | AWS Budgets |
+| All AWS costs reach $5 a month in either account | AWS Budgets |
 
-The alert address comes from configuration and is never committed.
+The alert address is saved in SSM and is never committed.
 
 ### Cost
 
@@ -286,6 +291,8 @@ Expected cost is $0 a month. The estimate assumes 10,000 requests a month at abo
 | Scheduled runs | About 30 | 14 million |
 | AWS Budgets | 4 | Unlimited without actions |
 | Neon compute for the daily job | Under 1 hour | 100 hours, shared with the app |
+
+AWS shares these free amounts between all accounts in the organization, including the existing one.
 
 If the CloudWatch budget alert arrives, review telemetry and decide what to keep. The first things to cut are the sample rate, how long detail is kept, and per-query logs.
 
@@ -322,6 +329,7 @@ Each milestone is delivered as one or more pull requests.
 2. **API:** domain, slices, EF migrations, allowlist and telemetry logging, running locally. Delivered as three pull requests: domain and database, then slices with sign-in and the allowlist, then telemetry.
    *Done when the integration tests pass against real Postgres, and every query logs its name, duration, and rows scanned and returned.*
 3. **Dev environment:** AWS accounts, Terraform, Cognito, Neon, sample lists, log retention, budget alerts, and an Android sign-in test.
+   Delivered as three pull requests: Terraform, then deployments with migrations and sample lists, then the sign-in test.
    The test is a bare Android app that only signs in through Cognito on dev, tried on a real phone.
    *Done when an approved Google account can load the sample lists from the dev API, and the choice between Cognito and the native picker is made.*
 4. **Web app:** ported screens, Google sign-in, "not approved" screen, privacy page, account deletion, visit tracking, daily telemetry job, report page and Playwright tests.
@@ -339,8 +347,8 @@ These need account access or payment, so they cannot be automated:
 - [x] Install Android Studio, which includes a JDK
 - [x] Create the SonarQube Cloud organization from GitHub
 - [x] In SonarQube Cloud, turn off automatic analysis and turn on secretless analysis for GitHub Actions
-- [ ] Create the AWS Organization and the two member accounts
-- [ ] Create a Google OAuth client for each environment
-- [ ] Add the Cloudflare DNS records
+- [ ] Create the AWS Organization and the two member accounts: [setup/aws.md](setup/aws.md)
+- [ ] Set up dev, including its Google OAuth client and DNS records: [setup/aws.md](setup/aws.md#2-choose-the-account)
+- [ ] Set up prod in the same way, in milestone 4
 - [ ] Create a Neon API key for usage figures: [setup/neon.md](setup/neon.md#8-create-an-api-key-for-usage-figures)
 - [ ] Confirm the alert emails from AWS. No alarm emails arrive until you accept the subscription
