@@ -10,6 +10,7 @@
 
 ## Git
 
+- Never run `git commit` until I have reviewed the changes and given the go-ahead. Leave them uncommitted, say what changed, and ask each time.
 - Never run `git push` without my approval. Ask each time.
 
 ## Agent skills
