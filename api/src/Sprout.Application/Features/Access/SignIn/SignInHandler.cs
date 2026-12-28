@@ -1,9 +1,11 @@
+using Microsoft.Extensions.Options;
 using Sprout.Domain.Lists;
 using Sprout.Domain.Users;
 
 namespace Sprout.Application.Features.Access.SignIn;
 
-internal sealed class SignInHandler(IAppDbContext db, ISignIn signIn, Allowlist allowlist)
+internal sealed class SignInHandler(
+    IAppDbContext db, ISignIn signIn, Allowlist allowlist, IOptions<AccessOptions> options)
     : ICommandHandler<SignInCommand, SignInResponse>
 {
     public async Task<SignInResponse> Handle(SignInCommand command, CancellationToken ct = default)
@@ -61,7 +63,13 @@ internal sealed class SignInHandler(IAppDbContext db, ISignIn signIn, Allowlist 
         {
             user = User.Create(signIn.Id, email, profile.Name);
             db.Users.Add(user);
-            db.ListTypes.AddRange(StarterTypes.For(user.Id));
+
+            var types = StarterTypes.For(user.Id).ToList();
+            db.ListTypes.AddRange(types);
+            if (options.Value.SampleLists)
+            {
+                db.TodoLists.AddRange(SampleLists.For(user.Id, types));
+            }
         }
         else
         {

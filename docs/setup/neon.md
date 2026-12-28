@@ -5,7 +5,7 @@ This creates one Neon project with two branches:
 | Branch | Used by | Contains |
 |---|---|---|
 | `production` | Prod | Real data |
-| `dev` | Dev | The same tables, but no data. Sample lists are added in milestone 3 |
+| `dev` | Dev | The same tables, but no data. New accounts start with sample lists |
 
 Each branch gets two database roles. `sprout_owner` runs migrations, and `sprout_app` is the limited role the API uses.
 

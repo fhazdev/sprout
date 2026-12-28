@@ -13,6 +13,7 @@ internal static class FeatureEndpoints
     {
         var api = routes.MapGroup("/api/v1");
         api.MapGetHealth();
+        api.MapCheckDatabase();
         api.MapSignIn();
 
         var lists = api.MapGroup("/lists").WithTags("Lists");

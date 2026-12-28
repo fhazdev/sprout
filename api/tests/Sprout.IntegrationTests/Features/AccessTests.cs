@@ -185,6 +185,29 @@ public sealed partial class AccessTests(SproutApi api)
     }
 
     [Fact]
+    public async Task A_new_account_has_no_lists() =>
+        (await (await api.NewMemberAsync()).GetAsync<List<ListSummaryResponse>>("lists")).ShouldBeEmpty();
+
+    [Fact]
+    public async Task A_new_account_has_sample_lists_when_they_are_turned_on()
+    {
+        await using var dev = api.WithWebHostBuilder(builder => builder.UseSetting("Access:SampleLists", "true"));
+        var maya = api.NewPerson();
+        await api.ApproveAsync(maya.Email);
+        var mayaOnDev = new Person(dev.CreateClient(), maya.SignInId, maya.Email);
+        mayaOnDev.UseToken(SignInProvider.TokenFor(maya.SignInId));
+
+        await mayaOnDev.SignInAsync();
+        await mayaOnDev.SignInAsync();
+
+        var lists = await mayaOnDev.GetAsync<List<ListSummaryResponse>>("lists");
+        lists.Select(list => list.Name).ShouldBe(["Weekly shop", "Movie night", "Weekend jobs"], ignoreOrder: true);
+        var shop = await mayaOnDev.GetListAsync(lists.Single(list => list.Name == "Weekly shop").Id);
+        shop.Items.Where(item => !item.IsCompleted).Select(item => item.Text).ShouldBe(
+            ["Bananas", "Spinach", "Sourdough loaf", "Oat milk", "Pasta", "Birthday candles"]);
+    }
+
+    [Fact]
     public async Task An_invitation_that_just_missed_the_first_sign_in_is_accepted_at_the_next()
     {
         var maya = await api.NewMemberAsync();
@@ -256,7 +279,7 @@ public sealed partial class AccessTests(SproutApi api)
             .Select(endpoint => (
                 HttpMethod.Parse(endpoint.Metadata.GetRequiredMetadata<HttpMethodMetadata>().HttpMethods.Single()),
                 Path: RouteId().Replace(endpoint.RoutePattern.RawText!, Guid.NewGuid().ToString())["/api/v1/".Length..]))
-            .Where(endpoint => endpoint.Path != "health")
+            .Where(endpoint => endpoint.Path is not ("health" or "health/database"))
             .ToList();
         endpoints.Count.ShouldBeGreaterThan(20);
         return endpoints;
