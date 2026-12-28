@@ -1,0 +1,28 @@
+[versions]
+android-gradle-plugin = "9.5.3"
+kotlin = "2.5.0"
+activity = "1.13.1"
+amplify = "2.44.0"
+compose-bom = "2026.12.00"
+coroutines = "1.11.0"
+desugar = "2.1.5"
+json = "20261213"
+junit = "4.13.2"
+lifecycle = "2.11.1"
+
+[libraries]
+activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
+amplify-auth-cognito = { module = "com.amplifyframework:aws-auth-cognito", version.ref = "amplify" }
+amplify-core-kotlin = { module = "com.amplifyframework:core-kotlin", version.ref = "amplify" }
+compose-bom = { module = "androidx.compose:compose-bom", version.ref = "compose-bom" }
+compose-material3 = { module = "androidx.compose.material3:material3" }
+coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
+desugar = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugar" }
+json = { module = "org.json:json", version.ref = "json" }
+junit = { module = "junit:junit", version.ref = "junit" }
+kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "android-gradle-plugin" }
+compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

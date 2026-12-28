@@ -3,7 +3,7 @@
 Shared todo lists, where a list has a **type** and the type owns an ordered set of
 **categories**. Re-order the categories once and every list of that type re-groups.
 
-> Status: in progress. The API works for lists, items, sharing and list types, but only its tests can sign in until the dev environment exists. There is no app to use yet. See the [plan](docs/plan.md).
+> Status: in progress. The API runs on dev, and an Android app can sign in to it as a test. There is no app to use yet. See the [plan](docs/plan.md).
 
 Sprout uses the same visual design as [todo-app](https://github.com/fhazdev/todo-app):
 the **Organic** design system. The app is mobile-first, laid out for a 412 × 892
@@ -86,11 +86,21 @@ npm --prefix web run dev                      # web app on http://localhost:5173
 
 The web app passes `/api` requests to the API, so open <http://localhost:5173>.
 
+### Android
+
+The Android app is only a sign-in test so far. It signs in with Google and shows your lists from dev.
+
+1. Open Android Studio and finish its setup, including the Android 17 SDK.
+2. Open the `mobile` folder in it.
+3. On your phone, turn on **Developer options**, then **USB debugging**. Connect it with a cable and allow this computer.
+4. Choose your phone at the top of Android Studio, and click **Run**.
+
 ### Checks
 
 ```powershell
 cd api; dotnet format; dotnet test            # Docker must be running
 cd web; npm run format; npm run build; npm test
+cd mobile; ./gradlew assembleDebug testDebugUnitTest lintDebug
 cd infra; terraform fmt -recursive; terraform init -backend=false; terraform validate; terraform test
 cd infra/bootstrap; terraform init -backend=false; terraform validate; terraform test
 ```
@@ -113,6 +123,7 @@ The integration tests fail if a migration is missing.
 ```
 api/         .NET API and its tests
 web/         React app
+mobile/      Android app
 infra/       Terraform
 design/      Organic design system and reference screens
 docs/        Plan, setup guides and dependency list
