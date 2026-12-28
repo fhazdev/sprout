@@ -1,7 +1,9 @@
 package me.franciscoherrera.sprout
 
+import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class SproutApiTest {
@@ -17,6 +19,12 @@ class SproutApiTest {
         val body = """[{"name":"Weekly shop","openCount":6},{"name":"Movie night","openCount":4}]"""
 
         assertEquals(listOf(ListSummary("Weekly shop", 6), ListSummary("Movie night", 4)), SproutApi.parseLists(body))
+    }
+
+    @Test
+    fun `reports an answer it cannot read as a failed request`() {
+        assertThrows(IOException::class.java) { SproutApi.parseAccount("<html></html>") }
+        assertThrows(IOException::class.java) { SproutApi.parseLists("{}") }
     }
 
     @Test

@@ -3,8 +3,6 @@ package me.franciscoherrera.sprout
 import android.app.Activity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.amplifyframework.auth.AuthException
-import com.amplifyframework.auth.cognito.exceptions.service.UserCancelledException
 import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,18 +29,13 @@ class SignInTestViewModel : ViewModel() {
         load()
     }
 
-    fun load() = run { loadLists() }
+    fun load() = updateState { loadLists() }
 
-    fun signIn(activity: Activity) = run {
-        try {
-            CognitoSignIn.signIn(activity)
-            loadLists()
-        } catch (_: UserCancelledException) {
-            SignInTestState.SignedOut
-        }
+    fun signIn(activity: Activity) = updateState {
+        if (CognitoSignIn.signIn(activity)) loadLists() else SignInTestState.SignedOut
     }
 
-    fun signOut() = run {
+    fun signOut() = updateState {
         CognitoSignIn.signOut()
         SignInTestState.SignedOut
     }
@@ -57,12 +50,12 @@ class SignInTestViewModel : ViewModel() {
         }
     }
 
-    private fun run(action: suspend () -> SignInTestState) {
+    private fun updateState(action: suspend () -> SignInTestState) {
         _state.value = SignInTestState.Loading
         viewModelScope.launch {
             _state.value = try {
                 action()
-            } catch (failure: AuthException) {
+            } catch (failure: SignInException) {
                 SignInTestState.Failed(failure.message.orEmpty())
             } catch (failure: IOException) {
                 SignInTestState.Failed(failure.message.orEmpty())

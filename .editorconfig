@@ -16,6 +16,12 @@ indent_size = 4
 csharp_style_namespace_declarations = file_scoped:warning
 dotnet_sort_system_directives_first = true
 
+[*.{kt,kts}]
+indent_size = 4
+
+[mobile/**.xml]
+indent_size = 4
+
 # Written by dotnet ef
 [**/Migrations/*.cs]
 generated_code = true

@@ -12,14 +12,13 @@ android {
 
     defaultConfig {
         // Only dev exists so far. Prod will be the same without ".dev", so that both can be installed.
-        // Cognito sends people back to this ID. See infra/sign_in.tf.
+        // Cognito sends people back to this ID. See infra/sign_in.tf and AndroidManifest.xml.
         applicationId = "me.franciscoherrera.sprout.dev"
         minSdk = 26
         targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
 
-        manifestPlaceholders["signInScheme"] = "me.franciscoherrera.sprout.dev"
         buildConfigField("String", "API_ADDRESS", "\"https://sprout-dev.franciscoherrera.me/api/v1\"")
     }
 

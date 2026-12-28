@@ -22,14 +22,20 @@ object SproutApi {
 
     suspend fun getLists(token: String): List<ListSummary> = parseLists(send("GET", "lists", token))
 
-    internal fun parseAccount(body: String) = Account(JSONObject(body).getString("displayName"))
+    internal fun parseAccount(body: String): Account = parse { Account(JSONObject(body).getString("displayName")) }
 
-    internal fun parseLists(body: String): List<ListSummary> {
+    internal fun parseLists(body: String): List<ListSummary> = parse {
         val lists = JSONArray(body)
-        return List(lists.length()) { index ->
+        List(lists.length()) { index ->
             val list = lists.getJSONObject(index)
             ListSummary(list.getString("name"), list.getInt("openCount"))
         }
+    }
+
+    private inline fun <T> parse(read: () -> T): T = try {
+        read()
+    } catch (failure: JSONException) {
+        throw IOException("The API sent an answer that the app cannot read.", failure)
     }
 
     /** API Gateway's own refusals have no code. */
