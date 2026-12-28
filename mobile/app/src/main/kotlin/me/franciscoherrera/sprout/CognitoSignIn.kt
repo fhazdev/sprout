@@ -15,7 +15,7 @@ import com.amplifyframework.kotlin.core.Amplify
 /** Signing in or out did not work. */
 class SignInException(cause: Exception) : Exception(cause.message, cause)
 
-/** The only code that knows about Cognito, so that it can be swapped for Android's own account picker. */
+/** The only code that knows about Cognito, so that it can be replaced later. */
 object CognitoSignIn {
     fun configure(context: Context) {
         Amplify.addPlugin(AWSCognitoAuthPlugin())
