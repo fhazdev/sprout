@@ -81,6 +81,11 @@ run "dev" {
     condition     = length(aws_cloudwatch_metric_alarm.server_errors) == 0
     error_message = "Dev does not send alarms."
   }
+
+  assert {
+    condition     = aws_lambda_function.api.environment[0].variables["Access__SampleLists"] == "true"
+    error_message = "New accounts on dev start with sample lists."
+  }
 }
 
 run "prod" {
@@ -111,6 +116,11 @@ run "prod" {
   assert {
     condition     = length(aws_cloudwatch_metric_alarm.server_errors) == 1
     error_message = "Prod sends an alarm for server errors."
+  }
+
+  assert {
+    condition     = !contains(keys(aws_lambda_function.api.environment[0].variables), "Access__SampleLists")
+    error_message = "Prod must never add sample lists to someone's account."
   }
 }
 

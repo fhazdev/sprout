@@ -64,3 +64,4 @@ Some of these are planned in [plan.md](plan.md) and not installed yet.
 | AWS CLI, PowerShell 7 | Setting up AWS by hand |
 | Docker | Local Postgres and tests |
 | dotnet-sonarscanner | Sends results to SonarQube Cloud from CI |
+| GitHub Actions from GitHub, AWS, HashiCorp and SonarSource | Steps in CI and deployments |

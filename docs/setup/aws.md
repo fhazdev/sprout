@@ -134,11 +134,36 @@ If it stops with "Your account must be verified before you can add new CloudFron
 
 Then add the CNAME it prints as `dns_record` in Cloudflare, set to **DNS only**.
 
-The address will not work yet. The API and web app are empty until the first deployment.
+The address will not work yet. The API and web app are empty until the first deployment, which is the next step.
 
 For prod, AWS also emails you to confirm the alarm subscription. No alarms arrive until you accept.
 
+## 8. Let GitHub deploy
+
+1. On GitHub, open the repo's **Settings**, then **Environments**. Create `dev` if it is not there.
+2. In it, under **Deployment branches and tags**, choose **Selected branches and tags** and add `main`. Without this, any branch could deploy.
+3. For prod only, turn on **Required reviewers** and add yourself. Nothing reaches prod until you approve it.
+4. Save the account ID as a secret, which hides it in the public logs:
+
+   ```powershell
+   gh secret set AWS_ACCOUNT_ID_DEV --body $account
+   ```
+
+5. Turn deployments on. The value lists every environment that is set up, so for prod use `"dev prod"`.
+
+   ```powershell
+   gh variable set DEPLOY_TO --body "dev"
+   ```
+
+6. Under **Actions**, open the latest **CI** run on `main` and choose **Re-run all jobs**. After this, every merge deploys by itself.
+
+The last step of the deployment checks the address from outside. If only that step fails, check the DNS record from step 7.
+
 ## Good to know
+
+- **To pause deployments,** remove the environment from `DEPLOY_TO`, or set it to `none`.
+- **To go back to an earlier version,** open its CI run on `main` and re-run its deployment. This works for 30 days, and does not undo database migrations.
+- **Prod stops before deleting or replacing anything in AWS.** If you meant to, run step 7 for prod by hand, then re-run the deployment.
 
 - **Switching between dev and prod:** repeat step 2, then the `terraform init` line. Terraform stops if the environment does not match the account.
 - **Changing the Google secret:** save the new one, then run step 7 again.

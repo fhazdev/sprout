@@ -76,7 +76,9 @@ resource "aws_lambda_function" "api" {
       {
         for index, client_id in local.client_ids :
         "Authentication__Schemes__Bearer__ValidAudiences__${index}" => client_id
-      }
+      },
+      # New accounts start with some lists to try.
+      local.is_prod ? {} : { Access__SampleLists = "true" }
     )
   }
 

@@ -159,15 +159,20 @@ flowchart LR
 | Sign-in | Dev Cognito pool | Dev Cognito pool | Prod Cognito pool |
 | Data | Sample lists | Sample lists | Real lists |
 
+Locally and on dev, each new account starts with three sample lists. The API adds them at the first sign-in.
+
 AWS accounts and Google sign-in follow [setup/aws.md](setup/aws.md). Neon is created by hand, following [setup/neon.md](setup/neon.md). Its Terraform provider is in beta, and a bad plan could replace the production database.
 
 ## Delivery
 
 1. **Pull request:** build, all [tests](#testing), Biome, SonarQube and a Terraform plan for dev. GitHub does not block a merge when a check fails, so look before merging.
-2. **Merge to `main`:** deploys to dev, then runs the Playwright deploy check.
+2. **Merge to `main`:** deploys to dev, then runs the [deploy check](#testing). SonarQube does not hold up a deployment.
 3. **Prod:** promotes the same build after manual approval in GitHub, then runs the same check.
 
+Each deployment applies Terraform, then the database migrations, the API and the web app. The steps are in `.github/workflows/deploy.yml`.
+
 - **Branch rules:** `main` rejects direct pushes, force pushes and deletion. No approving review is required, because GitHub does not let authors approve their own pull requests.
+- **Prod's Terraform plan** can only be made after you approve, because pull requests cannot read prod. The deployment stops if the plan would delete or replace anything.
 - **One build for both environments:** the web app loads its settings from a `config.json` file at runtime.
 - **No stored keys:** GitHub Actions signs in to AWS and SonarQube Cloud with OIDC.
 - **Migrations:** an EF migration bundle runs before each deploy. Every migration must also work with the previous API version, which is still serving traffic at that point.
@@ -186,7 +191,7 @@ AWS accounts and Google sign-in follow [setup/aws.md](setup/aws.md). Neon is cre
 - **API integration tests** have their own project. They cover success, validation and permissions for every endpoint. The handler tests ported from todo-app run here too, because its in-memory database skips Postgres constraints and SQL.
 - **End-to-end tests** live in `web/e2e/` and stay few, because they are the slowest. They run in Chromium at desktop and phone sizes.
 - **Sign-in is replaced in tests.** Google blocks automated browsers, so tests use a stand-in that exists only in test code and is never deployed. Real Google sign-in is checked by hand on dev.
-- **After each deploy,** a short Playwright check confirms that the sign-in page loads, the API is healthy, and a request without a token is refused. It does not count as a visit.
+- **After each deploy,** a short check confirms that the new web app is served, the API is healthy, and a request without a token is refused. It is a script until milestone 4, when Playwright takes over and also checks the sign-in page. It does not count as a visit.
 - **When a Playwright test fails,** CI keeps its trace and screenshots. Tests only use sample data.
 
 Journeys covered end to end:
@@ -349,6 +354,7 @@ These need account access or payment, so they cannot be automated:
 - [x] In SonarQube Cloud, turn off automatic analysis and turn on secretless analysis for GitHub Actions
 - [ ] Create the AWS Organization and the two member accounts: [setup/aws.md](setup/aws.md)
 - [ ] Set up dev, including its Google OAuth client and DNS records: [setup/aws.md](setup/aws.md#2-choose-the-account)
+- [ ] Let GitHub deploy to dev: [setup/aws.md](setup/aws.md#8-let-github-deploy)
 - [ ] Set up prod in the same way, in milestone 4
 - [ ] Create a Neon API key for usage figures: [setup/neon.md](setup/neon.md#8-create-an-api-key-for-usage-figures)
 - [ ] Confirm the alert emails from AWS. No alarm emails arrive until you accept the subscription
