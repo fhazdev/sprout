@@ -7,13 +7,17 @@ import {
   useListTypes,
   useMoveCategory,
   useRenameCategory,
+  useRenameListType,
   useSetHasQuantities,
 } from '@/api/hooks'
-import type { Category } from '@/api/types'
+import type { Category, ListType } from '@/api/types'
 import { BackLink } from '@/components/layout/BackLink'
 import { Button } from '@/components/ui/Button'
+import { Icon } from '@/components/ui/Icon'
 import { Input } from '@/components/ui/Input'
+import { RenameForm } from '@/components/ui/RenameForm'
 import { RoundButton } from '@/components/ui/RoundButton'
+import { Sheet } from '@/components/ui/Sheet'
 import { ErrorState, RowSkeleton } from '@/components/ui/States'
 
 const moves = [
@@ -21,48 +25,43 @@ const moves = [
   { direction: 'Down', symbol: '▼' },
 ] as const
 
-interface RenameFormProps {
+interface RenameCategoryProps {
   listTypeId: string
   category: Category
   onClose: () => void
 }
 
-function RenameForm({ listTypeId, category, onClose }: RenameFormProps) {
+function RenameCategory({ listTypeId, category, onClose }: RenameCategoryProps) {
   const rename = useRenameCategory(listTypeId)
-  const [draft, setDraft] = useState(category.name)
-
-  function save(event: SubmitEvent) {
-    event.preventDefault()
-    const name = draft.trim()
-    if (!name || name === category.name) {
-      onClose()
-      return
-    }
-
-    rename.mutate({ categoryId: category.id, name }, { onSuccess: onClose })
-  }
 
   return (
-    <form onSubmit={save} className="flex min-w-0 flex-1 items-center gap-2">
-      <Input
-        autoFocus
-        className="bg-ground"
-        value={draft}
-        onChange={(event) => setDraft(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') onClose()
-        }}
-        aria-label={`Rename ${category.name}`}
-        maxLength={60}
-        error={fieldMessage(rename.error, 'name')}
-      />
-      <Button type="submit" size="small" className="shrink-0" disabled={rename.isPending}>
-        Save
-      </Button>
-      <Button variant="quiet" size="small" className="shrink-0" onClick={onClose}>
-        Cancel
-      </Button>
-    </form>
+    <RenameForm
+      name={category.name}
+      maxLength={60}
+      error={rename.error}
+      isSaving={rename.isPending}
+      onSave={(name) => rename.mutate({ categoryId: category.id, name }, { onSuccess: onClose })}
+      onClose={onClose}
+    />
+  )
+}
+
+function RenameTypeSheet({ type, onClose }: { type: ListType; onClose: () => void }) {
+  const rename = useRenameListType(type.id)
+
+  return (
+    <Sheet onClose={onClose} title="Rename list type">
+      <div className="mt-3 flex px-1">
+        <RenameForm
+          name={type.name}
+          maxLength={80}
+          error={rename.error}
+          isSaving={rename.isPending}
+          onSave={(name) => rename.mutate(name, { onSuccess: onClose })}
+          onClose={onClose}
+        />
+      </div>
+    </Sheet>
   )
 }
 
@@ -76,6 +75,7 @@ export function TypeCategoriesScreen() {
   const setHasQuantities = useSetHasQuantities(listTypeId)
   const [newName, setNewName] = useState('')
   const [editingId, setEditingId] = useState<string>()
+  const [isRenamingType, setIsRenamingType] = useState(false)
 
   const type = types?.find((candidate) => candidate.id === listTypeId)
 
@@ -106,7 +106,17 @@ export function TypeCategoriesScreen() {
     <>
       <header className="shrink-0 bg-surface px-5 pt-3 pb-4">
         <BackLink to="/types" label="List types" />
-        <h1 className="mt-1 text-[26px]">{type.name}</h1>
+        <div className="mt-1 flex items-start gap-1">
+          <h1 className="min-w-0 text-[26px] break-words">{type.name}</h1>
+          <RoundButton
+            label={`Rename ${type.name}`}
+            circle="size-11 text-ink/45"
+            aria-haspopup="dialog"
+            onClick={() => setIsRenamingType(true)}
+          >
+            <Icon name="edit" size={17} />
+          </RoundButton>
+        </div>
         <p className="text-[12.5px] text-ink/60">
           {type.categories.length > 0
             ? 'This order is what “By category” sorts on, for every list of this type.'
@@ -158,7 +168,7 @@ export function TypeCategoriesScreen() {
               />
 
               {editingId === category.id ? (
-                <RenameForm
+                <RenameCategory
                   listTypeId={listTypeId}
                   category={category}
                   onClose={() => setEditingId(undefined)}
@@ -237,6 +247,8 @@ export function TypeCategoriesScreen() {
           </Button>
         </form>
       </main>
+
+      {isRenamingType && <RenameTypeSheet type={type} onClose={() => setIsRenamingType(false)} />}
     </>
   )
 }

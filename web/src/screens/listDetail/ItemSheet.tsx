@@ -1,34 +1,44 @@
 import { type SubmitEvent, useState } from 'react'
 import { fieldMessage } from '@/api/client'
-import { useAddItem } from '@/api/hooks'
-import type { List } from '@/api/types'
+import { useDeleteItem, useSaveItem } from '@/api/hooks'
+import type { Item, List } from '@/api/types'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Sheet } from '@/components/ui/Sheet'
+import { ErrorState } from '@/components/ui/States'
 import { cx } from '@/lib/cx'
 
 const chip = 'min-h-[44px] rounded-full px-3.5 text-[13px] transition-colors'
 
-export function AddItemSheet({ list, onClose }: { list: List; onClose: () => void }) {
-  const addItem = useAddItem(list.id)
-  const [text, setText] = useState('')
-  const [categoryId, setCategoryId] = useState<string | null>(null)
-  const [dueOn, setDueOn] = useState('')
+interface ItemSheetProps {
+  list: List
+  /** The item to edit. Without it, this adds a new one. */
+  item?: Item
+  onClose: () => void
+}
 
-  function add(event: SubmitEvent) {
+export function ItemSheet({ list, item, onClose }: ItemSheetProps) {
+  const saveItem = useSaveItem(list.id, item?.id)
+  const deleteItem = useDeleteItem(list.id)
+  const [text, setText] = useState(item?.text ?? '')
+  const [categoryId, setCategoryId] = useState(item?.categoryId ?? null)
+  const [dueOn, setDueOn] = useState(item?.dueOn ?? '')
+  const isBusy = saveItem.isPending || deleteItem.isPending
+
+  function save(event: SubmitEvent) {
     event.preventDefault()
-    if (!text.trim()) {
+    if (!item && !text.trim()) {
       onClose()
       return
     }
 
     // It stays open until the item is saved, so that nothing typed is lost if that fails.
-    addItem.mutate({ text: text.trim(), categoryId, dueOn: dueOn || null }, { onSuccess: onClose })
+    saveItem.mutate({ text: text.trim(), categoryId, dueOn: dueOn || null }, { onSuccess: onClose })
   }
 
   return (
-    <Sheet onClose={onClose} title="New item">
-      <form onSubmit={add} className="mt-3 flex flex-col gap-3 px-1">
+    <Sheet onClose={onClose} title={item ? 'Edit item' : 'New item'}>
+      <form onSubmit={save} className="mt-3 flex flex-col gap-3 px-1">
         <Input
           className="bg-ground"
           value={text}
@@ -36,7 +46,7 @@ export function AddItemSheet({ list, onClose }: { list: List; onClose: () => voi
           placeholder="What needs doing?"
           aria-label="What needs doing?"
           maxLength={500}
-          error={fieldMessage(addItem.error, 'text')}
+          error={fieldMessage(saveItem.error, 'text')}
         />
 
         {list.categories.length > 0 && (
@@ -91,10 +101,24 @@ export function AddItemSheet({ list, onClose }: { list: List; onClose: () => voi
           <Button variant="secondary" className="flex-1" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" className="flex-1" disabled={addItem.isPending}>
-            Add
+          <Button type="submit" className="flex-1" disabled={isBusy}>
+            {item ? 'Save' : 'Add'}
           </Button>
         </div>
+
+        {item && (
+          <>
+            <ErrorState error={deleteItem.error} />
+            <Button
+              variant="ghost"
+              size="small"
+              disabled={isBusy}
+              onClick={() => deleteItem.mutate(item.id, { onSuccess: onClose })}
+            >
+              Delete item
+            </Button>
+          </>
+        )}
       </form>
     </Sheet>
   )

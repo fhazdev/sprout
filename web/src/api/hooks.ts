@@ -1,11 +1,11 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './client'
 import type {
-  AddItemRequest,
   Category,
   CreateListRequest,
   CreateListResponse,
   CreateListTypeRequest,
+  EditItemRequest,
   InviteMemberRequest,
   Item,
   List,
@@ -14,6 +14,8 @@ import type {
   Member,
   MoveCategoryRequest,
   MoveDirection,
+  RenameListRequest,
+  RenameListTypeRequest,
   SetHasQuantitiesRequest,
   SetItemCompletedRequest,
   SetItemQuantityRequest,
@@ -135,11 +137,23 @@ export function useSetItemQuantity(listId: string) {
   )
 }
 
-export function useAddItem(listId: string) {
+/** Replaces what an item says, or adds a new one if there is no id. */
+export function useSaveItem(listId: string, itemId: string | undefined) {
+  const client = useQueryClient()
+  const items = `/lists/${listId}/items`
+
+  return useMutation({
+    mutationFn: (item: EditItemRequest) =>
+      itemId ? api.put<Item>(`${items}/${itemId}`, item) : api.post<Item>(items, item),
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.lists }),
+  })
+}
+
+export function useDeleteItem(listId: string) {
   const client = useQueryClient()
 
   return useMutation({
-    mutationFn: (item: AddItemRequest) => api.post<Item>(`/lists/${listId}/items`, item),
+    mutationFn: (itemId: string) => api.delete(`/lists/${listId}/items/${itemId}`),
     onSuccess: () => client.invalidateQueries({ queryKey: keys.lists }),
   })
 }
@@ -155,6 +169,15 @@ export function useCreateList() {
       void client.invalidateQueries({ queryKey: keys.lists })
       void client.invalidateQueries({ queryKey: keys.types })
     },
+  })
+}
+
+export function useRenameList(listId: string) {
+  const client = useQueryClient()
+
+  return useMutation({
+    mutationFn: (name: string) => api.put(`/lists/${listId}`, { name } satisfies RenameListRequest),
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.lists }),
   })
 }
 
@@ -217,6 +240,20 @@ export function useCreateListType() {
     // Added at once, so that the type's own screen can open straight away.
     onSuccess: (type) =>
       client.setQueryData<ListType[]>(keys.types, (types) => types && [...types, type]),
+  })
+}
+
+export function useRenameListType(listTypeId: string) {
+  const client = useQueryClient()
+
+  return useMutation({
+    mutationFn: (name: string) =>
+      api.put(`/list-types/${listTypeId}`, { name } satisfies RenameListTypeRequest),
+    onSuccess: (_answer, name) => {
+      patchType(client, listTypeId, { name })
+      // Every list shows the name of its type.
+      void client.invalidateQueries({ queryKey: keys.lists })
+    },
   })
 }
 

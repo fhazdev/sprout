@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { expect, it } from 'vitest'
@@ -20,7 +20,9 @@ function open(listTypeId = 'grocery') {
 }
 
 const names = () =>
-  screen.getAllByRole('button', { name: /^Rename/ }).map((button) => button.textContent)
+  within(screen.getByRole('list'))
+    .getAllByRole('button', { name: /^Rename/ })
+    .map((button) => button.textContent)
 
 it('moves a category, and shows the order that the API answers with', async () => {
   const calls = serve({
@@ -48,6 +50,34 @@ it('moves a category down', async () => {
 
   await waitFor(() => expect(names()).toEqual(['Bread & bakery', 'Fresh produce', 'Dairy']))
   expect(changes(calls)[0]?.body).toEqual({ direction: 'Down' })
+})
+
+it('renames the type', async () => {
+  const calls = serve({ ...types, 'PUT /list-types/grocery': noContent })
+  open()
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Rename Grocery list' }))
+  const field = screen.getByRole('textbox', { name: 'Rename Grocery list' })
+  await userEvent.clear(field)
+  await userEvent.type(field, 'Food{Enter}')
+
+  expect(await screen.findByRole('heading', { name: 'Food' })).toBeInTheDocument()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(changes(calls)[0]?.body).toEqual({ name: 'Food' })
+})
+
+it('keeps the sheet open when the new name of a type is taken', async () => {
+  serve({
+    ...types,
+    'PUT /list-types/grocery': () => problem(409, 'conflict', 'You already have that type.'),
+  })
+  open()
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Rename Grocery list' }))
+  await userEvent.type(screen.getByRole('textbox', { name: 'Rename Grocery list' }), 's{Enter}')
+
+  expect(await screen.findByText('You already have that type.')).toBeInTheDocument()
+  expect(screen.getByRole('textbox', { name: 'Rename Grocery list' })).toHaveValue('Grocery lists')
 })
 
 it('turns quantities on for a type', async () => {

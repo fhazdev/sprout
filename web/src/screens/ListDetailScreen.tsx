@@ -12,11 +12,13 @@ import type { Item, List, SortMode } from '@/api/types'
 import { BackLink } from '@/components/layout/BackLink'
 import { AvatarStack } from '@/components/ui/Avatar'
 import { Icon } from '@/components/ui/Icon'
+import { RoundButton } from '@/components/ui/RoundButton'
 import { EmptyState, ErrorState, RowSkeleton } from '@/components/ui/States'
 import { plural } from '@/lib/plural'
-import { AddItemSheet } from './listDetail/AddItemSheet'
 import { DeleteListSheet } from './listDetail/DeleteListSheet'
 import { ItemRow } from './listDetail/ItemRow'
+import { ItemSheet } from './listDetail/ItemSheet'
+import { RenameListSheet } from './listDetail/RenameListSheet'
 import { buildRows } from './listDetail/rows'
 import { SortSheet } from './listDetail/SortSheet'
 
@@ -27,7 +29,7 @@ const sortLabels: Record<SortMode, string> = {
   Alphabetical: 'Alphabetical',
 }
 
-type OpenSheet = 'sort' | 'add' | 'delete'
+type OpenSheet = 'sort' | 'add' | 'rename' | 'delete' | { edit: Item }
 
 export function ListDetailScreen() {
   const { listId = '' } = useParams()
@@ -97,7 +99,19 @@ function ListDetail({ list, readError, onRetry }: ListDetailProps) {
           </div>
         </div>
 
-        <h1 className="mt-2 text-[26px] break-words">{list.name}</h1>
+        <div className="mt-2 flex items-start gap-1">
+          <h1 className="min-w-0 text-[26px] break-words">{list.name}</h1>
+          {isOwner && (
+            <RoundButton
+              label={`Rename ${list.name}`}
+              circle="size-11 text-ink/45"
+              aria-haspopup="dialog"
+              onClick={() => setSheet('rename')}
+            >
+              <Icon name="edit" size={17} />
+            </RoundButton>
+          )}
+        </div>
         {/* A type and its categories belong to the list's owner. */}
         {isOwner ? (
           <Link
@@ -161,6 +175,7 @@ function ListDetail({ list, readError, onRetry }: ListDetailProps) {
                 category={row.category}
                 showChip={row.showChip}
                 onToggle={() => toggle(row.item)}
+                onEdit={() => setSheet({ edit: row.item })}
                 onQuantityChange={
                   list.hasQuantities
                     ? (quantity) =>
@@ -191,6 +206,7 @@ function ListDetail({ list, readError, onRetry }: ListDetailProps) {
                     item={item}
                     category={list.categories.find((category) => category.id === item.categoryId)}
                     onToggle={() => toggle(item)}
+                    onEdit={() => setSheet({ edit: item })}
                   />
                 ))}
               </ul>
@@ -211,7 +227,11 @@ function ListDetail({ list, readError, onRetry }: ListDetailProps) {
       {sheet === 'sort' && (
         <SortSheet list={list} onClose={closeSheet} onChange={(sort) => setSort.mutate(sort)} />
       )}
-      {sheet === 'add' && <AddItemSheet list={list} onClose={closeSheet} />}
+      {sheet === 'add' && <ItemSheet list={list} onClose={closeSheet} />}
+      {typeof sheet === 'object' && (
+        <ItemSheet list={list} item={sheet.edit} onClose={closeSheet} />
+      )}
+      {sheet === 'rename' && <RenameListSheet list={list} onClose={closeSheet} />}
       {sheet === 'delete' && <DeleteListSheet list={list} onClose={closeSheet} />}
     </>
   )

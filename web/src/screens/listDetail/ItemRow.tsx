@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import type { Category, Item } from '@/api/types'
 import { RoundButton } from '@/components/ui/RoundButton'
 import { cx } from '@/lib/cx'
@@ -15,6 +16,7 @@ interface ItemRowProps {
   category: Category | undefined
   showChip?: boolean
   onToggle: () => void
+  onEdit: () => void
   /** Without this, the row has no quantity buttons. */
   onQuantityChange?: (quantity: number) => void
 }
@@ -24,8 +26,10 @@ export function ItemRow({
   category,
   showChip = true,
   onToggle,
+  onEdit,
   onQuantityChange,
 }: ItemRowProps) {
+  const detailsId = useId()
   const color = category?.color ?? 'var(--color-accent)'
   const chip = showChip ? category : undefined
 
@@ -56,17 +60,24 @@ export function ItemRow({
         </span>
       </label>
 
-      <div className="min-w-0 flex-1 pt-[3px]">
-        <p
+      <button
+        type="button"
+        aria-label={`Edit ${item.text}`}
+        aria-describedby={chip || item.dueOn ? detailsId : undefined}
+        aria-haspopup="dialog"
+        onClick={onEdit}
+        className="-my-2.5 min-h-[44px] min-w-0 flex-1 rounded-lg pt-[13px] pb-2.5 text-left"
+      >
+        <span
           className={cx(
-            'text-[15.5px] leading-[1.3] break-words',
+            'block text-[15.5px] leading-[1.3] break-words',
             item.isCompleted && 'line-through opacity-45',
           )}
         >
           {item.text}
-        </p>
+        </span>
         {(chip || item.dueOn) && (
-          <p className="mt-[5px] flex flex-wrap items-center gap-2 text-[11px]">
+          <span id={detailsId} className="mt-[5px] flex flex-wrap items-center gap-2 text-[11px]">
             {chip && (
               <span
                 className="inline-flex items-center gap-[5px] rounded-full px-[9px] py-[3px]"
@@ -81,9 +92,9 @@ export function ItemRow({
               </span>
             )}
             {item.dueOn && <span className="text-ink/50">{formatDue(item.dueOn)}</span>}
-          </p>
+          </span>
         )}
-      </div>
+      </button>
 
       {onQuantityChange && (
         <div className="-my-1.5 -mr-1.5 flex shrink-0 items-center">
