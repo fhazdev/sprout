@@ -228,6 +228,112 @@ describe('adding an item', () => {
   })
 })
 
+describe('editing an item', () => {
+  it('starts with what the item says, and saves all of it', async () => {
+    let bananas = item({ dueOn: '2026-08-15' })
+    const calls = serve({
+      'GET /lists/gro': () => json(list({ items: [bananas] })),
+      'PUT /lists/gro/items/bananas': ({ body }) => {
+        bananas = { ...bananas, ...(body as object) }
+        return json(bananas)
+      },
+    })
+    open()
+
+    await press('Edit Bananas')
+    const sheet = within(screen.getByRole('dialog', { name: 'Edit item' }))
+    const text = sheet.getByLabelText('What needs doing?')
+    expect(text).toHaveValue('Bananas')
+    expect(sheet.getByRole('button', { name: 'Fresh produce' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(sheet.getByLabelText('Due date')).toHaveValue('2026-08-15')
+
+    await userEvent.clear(text)
+    await userEvent.type(text, 'Plantains')
+    await userEvent.click(sheet.getByRole('button', { name: 'No category' }))
+    await userEvent.clear(sheet.getByLabelText('Due date'))
+    await userEvent.click(sheet.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByRole('checkbox', { name: 'Plantains' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(changes(calls)[0]?.body).toEqual({ text: 'Plantains', categoryId: null, dueOn: null })
+  })
+
+  it('does not close when the text was removed', async () => {
+    serve({
+      'GET /lists/gro': list(),
+      'PUT /lists/gro/items/bananas': () =>
+        problem(400, 'validation_failed', 'Not valid.', { text: ['An item needs some text.'] }),
+    })
+    open()
+
+    await press('Edit Bananas')
+    await userEvent.clear(screen.getByLabelText('What needs doing?'))
+    await press('Save')
+
+    expect(await screen.findByText('An item needs some text.')).toBeInTheDocument()
+  })
+
+  it('deletes the item, even a completed one', async () => {
+    let items = list().items
+    const calls = serve({
+      'GET /lists/gro': () => json(list({ items, showCompleted: true })),
+      'DELETE /lists/gro/items/halloumi': () => {
+        items = items.slice(0, 2)
+        return noContent()
+      },
+    })
+    open()
+
+    await press('Edit Halloumi')
+    await press('Delete item')
+
+    await waitFor(() => expect(screen.queryByText('Halloumi')).not.toBeInTheDocument())
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(changes(calls)).toHaveLength(1)
+  })
+
+  it('stays open, and says why, when it could not be deleted', async () => {
+    serve({
+      'GET /lists/gro': list(),
+      'DELETE /lists/gro/items/bananas': () =>
+        problem(500, 'server_error', 'Something went wrong.'),
+    })
+    open()
+
+    await press('Edit Bananas')
+    await press('Delete item')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong.')
+    expect(screen.getByRole('dialog', { name: 'Edit item' })).toBeInTheDocument()
+  })
+})
+
+it('renames the list', async () => {
+  let name = 'Groceries'
+  const calls = serve({
+    'GET /lists/gro': () => json(list({ name })),
+    'PUT /lists/gro': () => {
+      name = 'Weekly shop'
+      return noContent()
+    },
+  })
+  open()
+
+  await press('Rename Groceries')
+  const field = screen.getByRole('textbox', { name: 'Rename Groceries' })
+  await userEvent.clear(field)
+  await userEvent.type(field, 'Weekly shop{Enter}')
+
+  expect(await screen.findByRole('heading', { name: 'Weekly shop' })).toBeInTheDocument()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(changes(calls)).toEqual([
+    { method: 'PUT', path: '/lists/gro', body: { name: 'Weekly shop' } },
+  ])
+})
+
 it('changes the sort', async () => {
   const calls = serve({ 'GET /lists/gro': list(), 'PUT /lists/gro/sort': noContent })
   open()
@@ -292,6 +398,7 @@ it('hides from an editor what only the owner can change', async () => {
 
   expect(await screen.findByRole('heading', { name: 'Groceries' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Delete Groceries' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Rename Groceries' })).not.toBeInTheDocument()
   expect(screen.queryByRole('link', { name: /edit categories/ })).not.toBeInTheDocument()
 })
 

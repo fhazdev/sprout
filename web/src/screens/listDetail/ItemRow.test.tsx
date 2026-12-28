@@ -7,6 +7,7 @@ import { ItemRow } from './ItemRow'
 
 function renderRow(props: Partial<ComponentProps<typeof ItemRow>> = {}) {
   const onToggle = vi.fn()
+  const onEdit = vi.fn()
   const onQuantityChange = vi.fn()
   render(
     <ul>
@@ -14,12 +15,13 @@ function renderRow(props: Partial<ComponentProps<typeof ItemRow>> = {}) {
         item={item()}
         category={produce}
         onToggle={onToggle}
+        onEdit={onEdit}
         onQuantityChange={onQuantityChange}
         {...props}
       />
     </ul>,
   )
-  return { onToggle, onQuantityChange }
+  return { onToggle, onEdit, onQuantityChange }
 }
 
 it('ticks the item', async () => {
@@ -28,6 +30,15 @@ it('ticks the item', async () => {
   await userEvent.click(screen.getByRole('checkbox', { name: 'Bananas' }))
 
   expect(onToggle).toHaveBeenCalledOnce()
+})
+
+it('opens the item when its text is tapped, without ticking it', async () => {
+  const { onToggle, onEdit } = renderRow()
+
+  await userEvent.click(screen.getByRole('button', { name: 'Edit Bananas' }))
+
+  expect(onEdit).toHaveBeenCalledOnce()
+  expect(onToggle).not.toHaveBeenCalled()
 })
 
 it('shows the category in its own colours, and the due date', () => {

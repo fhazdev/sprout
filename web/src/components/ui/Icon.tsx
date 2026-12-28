@@ -1,4 +1,4 @@
-/** Lucide shapes, drawn here so that four icons do not need a package. */
+/** Lucide shapes, drawn here so that a few icons do not need a package. */
 const paths = {
   lists: ['M8 6h13M8 12h13M8 18h13', 'M3 6h.01M3 12h.01M3 18h.01'],
   today: [
@@ -6,6 +6,7 @@ const paths = {
     'M16 2v4M8 2v4M3 10h18',
   ],
   types: ['M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'],
+  edit: ['M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z', 'M15 5l4 4'],
   delete: [
     'M3 6h18',
     'M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2',

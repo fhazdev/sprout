@@ -343,7 +343,7 @@ Each milestone is delivered as one or more pull requests.
    The test is a bare Android app that only signs in through Cognito on dev, tried on a real phone.
    *Done when an approved Google account can load the sample lists from the dev API, and the choice between Cognito and the native picker is made.*
 4. **Web app:** ported screens, Google sign-in, "not approved" screen, privacy page, account deletion, visit tracking, daily telemetry job, report page and Playwright tests.
-   Delivered as five pull requests: sign-in and the ported screens, then Playwright, then the privacy page, account deletion and visit tracking, then the telemetry job and report page, then prod.
+   Delivered as six pull requests: sign-in and the ported screens, then editing items and renaming lists and types, then Playwright, then the privacy page, account deletion and visit tracking, then the telemetry job and report page, then prod.
    *Done when every Playwright journey passes, prod is live at `sprout.franciscoherrera.me`, a test alert has reached your inbox, the report page shows real data, and a manual backup has been restored once as a test.*
 5. **Android app:** all screens, offline reading, Play internal testing.
    *Done when the app installs from the Play internal testing link.*
