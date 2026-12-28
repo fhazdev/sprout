@@ -118,9 +118,13 @@ The Cognito user pool (milestone 3) must:
 
 Because the email must be verified, only the person who owns an invited address can accept the invitation.
 
-Android signs in through a browser tab. See [Android](#android).
+Android signs in through a browser tab. See [Android](#android). After the sign-in test in milestone 3, this was chosen over Android's native account picker:
 
-Cognito may be replaced by Android's native account picker, depending on the sign-in test in milestone 3. To keep that change small:
+- The picker gives the app a Google ID token, and Cognito has no documented way to exchange one for user pool tokens. Sprout would have to issue, renew and revoke its own sessions.
+- The web app would have to leave Cognito too. Each user has one linked sign-in ID, so two sign-in systems would keep locking each other out.
+- People only sign in about every 90 days, so a smoother sign-in gains little.
+
+To keep a later change of sign-in provider small:
 
 - Users have their own Sprout ID. The Cognito ID is only a linked field.
 - Cognito code stays in one place in each app.
