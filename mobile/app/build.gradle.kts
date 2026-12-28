@@ -5,7 +5,9 @@ plugins {
 
 android {
     namespace = "me.franciscoherrera.sprout"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 } // Compose needs at least 37.1
+    }
     buildToolsVersion = "37.0.0"
 
     defaultConfig {
