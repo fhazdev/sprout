@@ -88,7 +88,7 @@ jobs:
           name: build-web
           path: web/dist
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 30 # The same as build-api
 
   infra:
     name: Infrastructure

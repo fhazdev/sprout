@@ -279,7 +279,7 @@ public sealed partial class AccessTests(SproutApi api)
             .Select(endpoint => (
                 HttpMethod.Parse(endpoint.Metadata.GetRequiredMetadata<HttpMethodMetadata>().HttpMethods.Single()),
                 Path: RouteId().Replace(endpoint.RoutePattern.RawText!, Guid.NewGuid().ToString())["/api/v1/".Length..]))
-            .Where(endpoint => endpoint.Path != "health")
+            .Where(endpoint => endpoint.Path is not ("health" or "health/database"))
             .ToList();
         endpoints.Count.ShouldBeGreaterThan(20);
         return endpoints;

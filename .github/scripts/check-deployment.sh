@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Checks a deployment from outside: the new web app is served, the API is running, and it refuses strangers.
 # Usage: check-deployment.sh <address> <the index.html that was deployed>
+# ATTEMPTS and WAIT_SECONDS can be set to make it give up sooner when testing it.
 # shellcheck disable=SC2329 # The checks are called by name
 set -uo pipefail
 

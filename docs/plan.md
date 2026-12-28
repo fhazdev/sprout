@@ -166,7 +166,7 @@ AWS accounts and Google sign-in follow [setup/aws.md](setup/aws.md). Neon is cre
 ## Delivery
 
 1. **Pull request:** build, all [tests](#testing), Biome, SonarQube and a Terraform plan for dev. GitHub does not block a merge when a check fails, so look before merging.
-2. **Merge to `main`:** deploys to dev, then runs the [deploy check](#testing). SonarQube does not hold up a deployment.
+2. **Merge to `main`:** deploys to dev, then runs the [deploy check](#testing). SonarQube does not hold up a deployment. Only the newest commit on `main` can be deployed, so a slow run or an old approval cannot bring back an earlier version.
 3. **Prod:** promotes the same build after manual approval in GitHub, then runs the same check.
 
 Each deployment applies Terraform, then the database migrations, the API and the web app. The steps are in `.github/workflows/deploy.yml`.
@@ -191,7 +191,7 @@ Each deployment applies Terraform, then the database migrations, the API and the
 - **API integration tests** have their own project. They cover success, validation and permissions for every endpoint. The handler tests ported from todo-app run here too, because its in-memory database skips Postgres constraints and SQL.
 - **End-to-end tests** live in `web/e2e/` and stay few, because they are the slowest. They run in Chromium at desktop and phone sizes.
 - **Sign-in is replaced in tests.** Google blocks automated browsers, so tests use a stand-in that exists only in test code and is never deployed. Real Google sign-in is checked by hand on dev.
-- **After each deploy,** a short check confirms that the new web app is served, the API is healthy, and a request without a token is refused. It is a script until milestone 4, when Playwright takes over and also checks the sign-in page. It does not count as a visit.
+- **After each deploy,** a short check confirms that the new web app is served, the API is healthy, and a request without a token is refused. Before that, the deployment checks that the API can use its database, which wakes Neon. The outside check is a script until milestone 4, when Playwright takes over and also checks the sign-in page. It does not count as a visit.
 - **When a Playwright test fails,** CI keeps its trace and screenshots. Tests only use sample data.
 
 Journeys covered end to end:

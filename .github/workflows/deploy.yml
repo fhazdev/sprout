@@ -31,6 +31,14 @@ jobs:
       TF_VAR_environment: ${{ inputs.environment }}
     steps:
       - uses: actions/checkout@v7
+      # Without this, a slow run, or approving an old one, would put back an older version.
+      - name: Stop if main has a newer commit
+        run: |
+          newest=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ "$newest" != "$GITHUB_SHA" ]; then
+            echo "::error::main has a newer commit, and its own run deploys it. Nothing was changed."
+            exit 1
+          fi
       - uses: actions/download-artifact@v8
         with:
           name: build-api
@@ -74,10 +82,15 @@ jobs:
         working-directory: infra
         run: |
           terraform apply -lock-timeout=5m deploy.tfplan
+
+          # Saved one at a time, because a failure inside an echo would be ignored.
+          address=$(terraform output -raw address)
+          api_function=$(terraform output -raw api_function_name)
+          web_bucket=$(terraform output -raw web_bucket)
           {
-            echo "ADDRESS=$(terraform output -raw address)"
-            echo "API_FUNCTION=$(terraform output -raw api_function_name)"
-            echo "WEB_BUCKET=$(terraform output -raw web_bucket)"
+            echo "ADDRESS=$address"
+            echo "API_FUNCTION=$api_function"
+            echo "WEB_BUCKET=$web_bucket"
           } >> "$GITHUB_ENV"
 
       # The previous API still runs while this happens, so every migration must work with it too.
@@ -86,7 +99,7 @@ jobs:
           connection=$(aws ssm get-parameter --name "/sprout/$ENVIRONMENT/migrations/connection-string" \
             --with-decryption --query Parameter.Value --output text)
           echo "::add-mask::$connection"
-          grep -oiP '(?<=password=)[^;]+' <<< "$connection" | sed 's/^/::add-mask::/'
+          grep -oiP '(?<=host=|password=)[^;]+' <<< "$connection" | sed 's/^/::add-mask::/'
           chmod +x build/api/migrate
           ConnectionStrings__Sprout="$connection" build/api/migrate
 
@@ -95,6 +108,7 @@ jobs:
           aws lambda update-function-code --function-name "$API_FUNCTION" \
             --zip-file fileb://build/api/api.zip --query CodeSha256 --output text
           aws lambda wait function-updated-v2 --function-name "$API_FUNCTION"
+          bash .github/scripts/check-database.sh "$API_FUNCTION"
 
       # Files in assets/ have a new name whenever they change. Older ones stay, for pages that are already open.
       # config.json belongs to Terraform. See infra/web.tf.

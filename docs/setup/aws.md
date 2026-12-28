@@ -157,14 +157,16 @@ For prod, AWS also emails you to confirm the alarm subscription. No alarms arriv
 
 6. Under **Actions**, open the latest **CI** run on `main` and choose **Re-run all jobs**. After this, every merge deploys by itself.
 
+If the deployment skips **Dev**, GitHub has not picked up the new variable. Merge any change instead, which starts a fresh run.
+
 The last step of the deployment checks the address from outside. If only that step fails, check the DNS record from step 7.
 
 ## Good to know
 
 - **To pause deployments,** remove the environment from `DEPLOY_TO`, or set it to `none`.
-- **To go back to an earlier version,** open its CI run on `main` and re-run its deployment. This works for 30 days, and does not undo database migrations.
+- **To undo a change,** revert it with a pull request, as with any other change. Don't re-run an old deployment: it stops, because `main` has moved on. Reverting does not undo database migrations, so those need a new migration.
+- **If several runs wait for approval for prod,** approve the newest and reject the others. Only the newest commit on `main` can be deployed.
 - **Prod stops before deleting or replacing anything in AWS.** If you meant to, run step 7 for prod by hand, then re-run the deployment.
-
 - **Switching between dev and prod:** repeat step 2, then the `terraform init` line. Terraform stops if the environment does not match the account.
 - **Changing the Google secret:** save the new one, then run step 7 again.
 - **The state is private.** It holds the Google secret and the alert address, because Terraform reads them. Never copy the state out of its bucket.

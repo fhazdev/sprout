@@ -43,8 +43,10 @@ internal static class SampleLists
         var list = TodoList.Create(ownerId, name, type.Id);
         foreach (var sample in samples)
         {
-            var category = type.Categories.SingleOrDefault(category => category.Name == sample.Category);
-            var item = list.AddItem(sample.Text, category?.Id, sample.DueOn, ownerId);
+            var categoryId = sample.Category is { } wanted
+                ? type.Categories.Single(category => category.Name == wanted).Id
+                : (Guid?)null;
+            var item = list.AddItem(sample.Text, categoryId, sample.DueOn, ownerId);
             item.SetQuantity(sample.Quantity);
             item.SetCompleted(sample.IsCompleted, ownerId);
         }
