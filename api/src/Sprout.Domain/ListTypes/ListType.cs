@@ -25,6 +25,9 @@ public sealed class ListType : Entity
     /// <summary>The type offered first for a new list. The database allows one per person.</summary>
     public bool IsDefault { get; private set; }
 
+    /// <summary>Whether items on lists of this type show a quantity. Turning it off keeps the quantities.</summary>
+    public bool HasQuantities { get; private set; }
+
     /// <summary>The categories in the order they were loaded. Use <see cref="OrderedCategories"/> to show them.</summary>
     public IReadOnlyList<Category> Categories => _categories;
 
@@ -32,7 +35,8 @@ public sealed class ListType : Entity
 
     /// <summary>Creates a type. With no categories, its lists are plain checklists.</summary>
     public static ListType Create(
-        Guid ownerId, string name, string? blurb = null, bool isDefault = false, params IEnumerable<string> categories)
+        Guid ownerId, string name, string? blurb = null, bool isDefault = false, bool hasQuantities = false,
+        params IEnumerable<string> categories)
     {
         var type = new ListType
         {
@@ -42,6 +46,7 @@ public sealed class ListType : Entity
                 ? null
                 : RequiredText.Normalise(blurb, "A list type description", MaxBlurbLength),
             IsDefault = isDefault,
+            HasQuantities = hasQuantities,
         };
 
         foreach (var category in categories)
@@ -55,6 +60,12 @@ public sealed class ListType : Entity
     public void Rename(string name)
     {
         Name = NormaliseName(name);
+        Touch();
+    }
+
+    public void SetHasQuantities(bool hasQuantities)
+    {
+        HasQuantities = hasQuantities;
         Touch();
     }
 

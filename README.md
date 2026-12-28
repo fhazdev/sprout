@@ -3,7 +3,7 @@
 Shared todo lists, where a list has a **type** and the type owns an ordered set of
 **categories**. Re-order the categories once and every list of that type re-groups.
 
-> Status: in progress. The API runs on dev, and an Android app can sign in to it as a test. There is no app to use yet. See the [plan](docs/plan.md).
+> Status: in progress. The API and the web app run on dev, and an Android app can sign in to them as a test. See the [plan](docs/plan.md).
 
 Sprout uses the same visual design as [todo-app](https://github.com/fhazdev/todo-app):
 the **Organic** design system. The app is mobile-first, laid out for a 412 × 892
@@ -50,8 +50,8 @@ Everything the design needs is in [`design/`](design/):
 
 ### Shape and spacing
 
-- Buttons and inputs are full pills (`radius 999px`), min-height 52px for buttons, 50px for inputs.
-- Cards use `radius 28px`, sheets `32px`.
+- Buttons and inputs are full pills (`radius 999px`), min-height 52px for buttons (44px for small ones), 50px for inputs.
+- Cards use `radius 26px`, sheets `32px`.
 - Spacing steps are multiples of 4.4px (`s1` to `s8`).
 - Touch targets are at least 44px.
 
@@ -86,6 +86,12 @@ npm --prefix web run dev                      # web app on http://localhost:5173
 
 The web app passes `/api` requests to the API, so open <http://localhost:5173>.
 
+Signing in uses dev's Google sign-in, but the lists come from your own database. To be let in, start the API with your own Google address:
+
+```powershell
+$env:Access__OwnerEmail = "you@example.com"; dotnet run --project api/src/Sprout.Api
+```
+
 ### Android
 
 The Android app is only a sign-in test so far. It signs in with Google and shows your lists from dev.
@@ -106,6 +112,15 @@ cd infra/bootstrap; terraform init -backend=false; terraform validate; terraform
 ```
 
 GitHub Actions runs the same checks and SonarQube on every pull request.
+
+### Changing the API
+
+The web app's types come from `api/openapi.json`. After changing an endpoint, update both:
+
+```powershell
+cd api; dotnet test                           # updates openapi.json, and fails once if it changed
+cd web; npm run api-types
+```
 
 ### Changing the database
 

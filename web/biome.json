@@ -26,6 +26,6 @@
     "enabled": true
   },
   "files": {
-    "includes": ["**", "!public"]
+    "includes": ["**", "!public", "!src/api/schema.ts", "!src/assets"]
   }
 }

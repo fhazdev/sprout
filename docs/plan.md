@@ -1,6 +1,6 @@
 # Sprout plan
 
-Sprout is an app for shared todo lists. A list has a **type**, and the type owns an ordered set of **categories**. That order is the sort for every list of the type, so re-ordering categories once re-groups every list at once.
+Sprout is an app for shared todo lists. A list has a **type**, and the type owns an ordered set of **categories**. That order is the sort for every list of the type, so re-ordering categories once re-groups every list at once. A type also says whether its items have quantities, as groceries do.
 
 This is a rebuild of [todo-app](https://github.com/fhazdev/todo-app) on a serverless AWS stack, with a native Android app added. The domain rules, API behaviour, tests, web screens and design are ported. Sign-in, migrations and hosting are replaced.
 
@@ -343,6 +343,7 @@ Each milestone is delivered as one or more pull requests.
    The test is a bare Android app that only signs in through Cognito on dev, tried on a real phone.
    *Done when an approved Google account can load the sample lists from the dev API, and the choice between Cognito and the native picker is made.*
 4. **Web app:** ported screens, Google sign-in, "not approved" screen, privacy page, account deletion, visit tracking, daily telemetry job, report page and Playwright tests.
+   Delivered as five pull requests: sign-in and the ported screens, then Playwright, then the privacy page, account deletion and visit tracking, then the telemetry job and report page, then prod.
    *Done when every Playwright journey passes, prod is live at `sprout.franciscoherrera.me`, a test alert has reached your inbox, the report page shows real data, and a manual backup has been restored once as a test.*
 5. **Android app:** all screens, offline reading, Play internal testing.
    *Done when the app installs from the Play internal testing link.*

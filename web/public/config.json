@@ -1,0 +1,6 @@
+{
+  "environment": "local",
+  "signInHost": "sprout-dev-franciscoherrera.auth.us-west-2.amazoncognito.com",
+  "userPoolClientId": "3625ppirvqm4v2o89di6e4t04s",
+  "userPoolId": "us-west-2_gk1D7W3PO"
+}

@@ -18,8 +18,8 @@ public sealed class ListTypeTests(SproutApi api) : IAsyncLifetime
         var type = await _maya.SendAsync<ListTypeResponse>(
             HttpMethod.Post, "list-types", new { name = " Packing ", blurb = "For trips" });
 
-        (type.Name, type.Blurb, type.Categories.Count, type.ListCount, type.IsDefault)
-            .ShouldBe(("Packing", "For trips", 0, 0, false));
+        (type.Name, type.Blurb, type.Categories.Count, type.ListCount, type.IsDefault, type.HasQuantities)
+            .ShouldBe(("Packing", "For trips", 0, 0, false, false));
 
         // Only the capitals change, so the name does not clash with itself.
         await _maya.SendAsync(HttpMethod.Put, $"list-types/{type.Id}", new { name = "PACKING" });
@@ -70,6 +70,35 @@ public sealed class ListTypeTests(SproutApi api) : IAsyncLifetime
             HttpStatusCode.Conflict, "conflict", HttpMethod.Delete, $"list-types/{type.Id}");
 
         problem.Detail.ShouldBe("Grocery list still has lists. Delete them first.");
+    }
+
+    [Fact]
+    public async Task Only_groceries_start_with_quantities()
+    {
+        var types = await _maya.GetAsync<List<ListTypeResponse>>("list-types");
+
+        types.Where(type => type.HasQuantities).Select(type => type.Name).ShouldBe(["Grocery list"]);
+    }
+
+    [Fact]
+    public async Task Turning_quantities_off_keeps_them()
+    {
+        var type = await _maya.GetTypeAsync();
+        var list = await _maya.CreateListAsync();
+        var eggs = await _maya.AddItemAsync(list, "Eggs");
+        await _maya.SendAsync(HttpMethod.Put, $"lists/{list}/items/{eggs.Id}/quantity", new { quantity = 12 });
+
+        await SetAsync(false);
+        (await _maya.GetTypeAsync()).HasQuantities.ShouldBeFalse();
+        (await _maya.GetListAsync(list)).HasQuantities.ShouldBeFalse();
+
+        await SetAsync(true);
+        var shown = await _maya.GetListAsync(list);
+        shown.HasQuantities.ShouldBeTrue();
+        shown.Items.ShouldBe([eggs with { Quantity = 12 }]);
+
+        Task SetAsync(bool hasQuantities) =>
+            _maya.SendAsync(HttpMethod.Put, $"list-types/{type.Id}/has-quantities", new { hasQuantities });
     }
 
     [Fact]
@@ -158,6 +187,7 @@ public sealed class ListTypeTests(SproutApi api) : IAsyncLifetime
         var category = $"{path}/categories/{type.Categories[0].Id}";
 
         await ShouldBeMissingAsync(nina, HttpMethod.Put, path, new { name = "Mine" });
+        await ShouldBeMissingAsync(nina, HttpMethod.Put, $"{path}/has-quantities", new { hasQuantities = false });
         await ShouldBeMissingAsync(nina, HttpMethod.Delete, path);
         await ShouldBeMissingAsync(nina, HttpMethod.Post, $"{path}/categories", new { name = "Mine" });
         await ShouldBeMissingAsync(nina, HttpMethod.Put, category, new { name = "Mine" });

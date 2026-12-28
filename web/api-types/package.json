@@ -1,0 +1,9 @@
+{
+  "name": "sprout-api-types",
+  "private": true,
+  "description": "Generates src/api/schema.ts. It is separate because it needs TypeScript 5, and the web app uses 7.",
+  "devDependencies": {
+    "openapi-typescript": "^7.13.0",
+    "typescript": "^5.9.3"
+  }
+}

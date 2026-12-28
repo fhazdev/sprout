@@ -7,6 +7,7 @@ using Sprout.Application.Features.ListTypes.GetListTypes;
 using Sprout.Application.Features.ListTypes.MoveCategory;
 using Sprout.Application.Features.ListTypes.RenameCategory;
 using Sprout.Application.Features.ListTypes.RenameListType;
+using Sprout.Application.Features.ListTypes.SetHasQuantities;
 
 namespace Sprout.Application.Features.ListTypes;
 
@@ -19,6 +20,7 @@ internal static class ListTypesFeature
             .AddValidator<CreateListTypeCommand, CreateListTypeValidator>()
             .AddCommandHandler<RenameListTypeCommand, RenameListTypeHandler>()
             .AddValidator<RenameListTypeCommand, RenameListTypeValidator>()
+            .AddCommandHandler<SetHasQuantitiesCommand, SetHasQuantitiesHandler>()
             .AddCommandHandler<DeleteListTypeCommand, DeleteListTypeHandler>()
             .AddCommandHandler<AddCategoryCommand, IReadOnlyList<CategoryResponse>, AddCategoryHandler>()
             .AddValidator<AddCategoryCommand, AddCategoryValidator>()
