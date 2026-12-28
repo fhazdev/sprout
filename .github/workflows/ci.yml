@@ -90,6 +90,22 @@ jobs:
           if-no-files-found: error
           retention-days: 30 # The same as build-api
 
+  android:
+    name: Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: ./gradlew --parallel assembleDebug testDebugUnitTest lintDebug
+
   infra:
     name: Infrastructure
     runs-on: ubuntu-latest
@@ -175,7 +191,7 @@ jobs:
             /k:fhazdev_sprout /o:fhazdev /d:sonar.region=us \
             /d:sonar.projectBaseDir="$GITHUB_WORKSPACE" \
             /d:sonar.exclusions="design/**,**/Migrations/**" \
-            /d:sonar.coverage.exclusions="web/src/main.tsx,web/vite.config.ts,infra/**" \
+            /d:sonar.coverage.exclusions="web/src/main.tsx,web/vite.config.ts,infra/**,mobile/**" \
             /d:sonar.cs.vscoveragexml.reportsPaths="$GITHUB_WORKSPACE/api/TestResults/**/*.xml" \
             /d:sonar.javascript.lcov.reportPaths="$GITHUB_WORKSPACE/web/coverage/lcov.info" \
             /d:sonar.qualitygate.wait=true

@@ -185,6 +185,7 @@ Each deployment applies Terraform, then the database migrations, the API and the
 | Unit | Domain rules and validators, with no database | xUnit |
 | API integration | HTTP requests through the real API to a real Postgres | xUnit, WebApplicationFactory, Testcontainers |
 | Web | Components and hooks | Vitest, Testing Library |
+| Android | Reading the API's answers, plus Android lint. More arrives with the screens in milestone 5 | JUnit |
 | End to end | Main journeys through the web app, API and Postgres | Playwright |
 | Infrastructure | Settings that differ between dev and prod, and GitHub's access | `terraform test`, with a simulated AWS |
 
@@ -350,11 +351,12 @@ These need account access or payment, so they cannot be automated:
 - [ ] Register for Play Console: $25, plus ID and Android device checks
 - [x] Install the .NET 10 SDK
 - [x] Install Android Studio, which includes a JDK
+- [ ] Open Android Studio once and finish its setup, which installs the Android SDK and asks you to accept Google's licences
 - [x] Create the SonarQube Cloud organization from GitHub
 - [x] In SonarQube Cloud, turn off automatic analysis and turn on secretless analysis for GitHub Actions
-- [ ] Create the AWS Organization and the two member accounts: [setup/aws.md](setup/aws.md)
-- [ ] Set up dev, including its Google OAuth client and DNS records: [setup/aws.md](setup/aws.md#2-choose-the-account)
-- [ ] Let GitHub deploy to dev: [setup/aws.md](setup/aws.md#8-let-github-deploy)
+- [x] Create the AWS Organization and the two member accounts: [setup/aws.md](setup/aws.md)
+- [x] Set up dev, including its Google OAuth client and DNS records: [setup/aws.md](setup/aws.md#2-choose-the-account)
+- [x] Let GitHub deploy to dev: [setup/aws.md](setup/aws.md#8-let-github-deploy)
 - [ ] Set up prod in the same way, in milestone 4
 - [ ] Create a Neon API key for usage figures: [setup/neon.md](setup/neon.md#8-create-an-api-key-for-usage-figures)
 - [ ] Confirm the alert emails from AWS. No alarm emails arrive until you accept the subscription

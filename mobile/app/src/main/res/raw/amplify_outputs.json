@@ -1,0 +1,16 @@
+{
+  "version": "1",
+  "auth": {
+    "aws_region": "us-west-2",
+    "user_pool_id": "us-west-2_gk1D7W3PO",
+    "user_pool_client_id": "7a8tqv0tc7tge49d7cl68j1nug",
+    "oauth": {
+      "identity_providers": ["GOOGLE"],
+      "domain": "sprout-dev-franciscoherrera.auth.us-west-2.amazoncognito.com",
+      "scopes": ["openid", "email", "profile"],
+      "redirect_sign_in_uri": ["me.franciscoherrera.sprout.dev://auth/callback"],
+      "redirect_sign_out_uri": ["me.franciscoherrera.sprout.dev://auth/signed-out"],
+      "response_type": "code"
+    }
+  }
+}
