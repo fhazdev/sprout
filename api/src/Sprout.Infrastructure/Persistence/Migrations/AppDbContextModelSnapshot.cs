@@ -81,6 +81,10 @@ namespace Sprout.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<bool>("HasQuantities")
+                        .HasColumnType("boolean")
+                        .HasColumnName("has_quantities");
+
                     b.Property<bool>("IsDefault")
                         .HasColumnType("boolean")
                         .HasColumnName("is_default");

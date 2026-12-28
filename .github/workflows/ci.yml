@@ -74,6 +74,8 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci --ignore-scripts
       - run: npm run lint
+      - name: Check that the API types are up to date
+        run: npm run api-types && git diff --exit-code src/api/schema.ts
       - run: npm run build
       - run: npm run test:coverage
       - uses: actions/upload-artifact@v7
@@ -190,8 +192,8 @@ jobs:
           "$RUNNER_TEMP/sonar/dotnet-sonarscanner" begin \
             /k:fhazdev_sprout /o:fhazdev /d:sonar.region=us \
             /d:sonar.projectBaseDir="$GITHUB_WORKSPACE" \
-            /d:sonar.exclusions="design/**,**/Migrations/**" \
-            /d:sonar.coverage.exclusions="web/src/main.tsx,web/vite.config.ts,infra/**,mobile/**" \
+            /d:sonar.exclusions="design/**,**/Migrations/**,web/src/api/schema.ts" \
+            /d:sonar.coverage.exclusions="web/src/main.tsx,web/src/test/**,web/vite.config.ts,infra/**,mobile/**" \
             /d:sonar.cs.vscoveragexml.reportsPaths="$GITHUB_WORKSPACE/api/TestResults/**/*.xml" \
             /d:sonar.javascript.lcov.reportPaths="$GITHUB_WORKSPACE/web/coverage/lcov.info" \
             /d:sonar.qualitygate.wait=true

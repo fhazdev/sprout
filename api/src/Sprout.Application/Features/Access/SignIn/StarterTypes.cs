@@ -9,7 +9,7 @@ internal static class StarterTypes
     [
         ListType.Create(ownerId, "Default list", "Anything at all", isDefault: true),
         ListType.Create(
-            ownerId, "Grocery list", "Aisles you shop in",
+            ownerId, "Grocery list", "Aisles you shop in", hasQuantities: true,
             categories: ["Fresh produce", "Bread & bakery", "Dairy", "Meat & fish", "Pantry"]),
         ListType.Create(
             ownerId, "Movie & show list", "What to watch, sorted",

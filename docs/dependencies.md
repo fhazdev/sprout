@@ -42,7 +42,7 @@ Some of these are planned in [plan.md](plan.md) and not installed yet.
 | TanStack Query | Server data and caching |
 | Tailwind CSS | Styling |
 | AWS Amplify (Auth only) | Cognito sign-in |
-| openapi-typescript | API types |
+| openapi-typescript | API types. It needs TypeScript 5, so it has its own folder, `web/api-types` |
 | Vite, TypeScript, Biome | Build, types, linting |
 | Vitest, Testing Library, jsdom | Component tests |
 | Playwright | End-to-end tests |

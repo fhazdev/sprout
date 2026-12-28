@@ -39,6 +39,7 @@ internal sealed class GetListHandler(IAppDbContext db, ICurrentUser currentUser)
             type.Id,
             type.Name,
             CategoryResponse.FromType(type),
+            type.HasQuantities,
             me.Sort,
             me.ShowCompleted,
             ItemOrdering.IsPlain(items, type),

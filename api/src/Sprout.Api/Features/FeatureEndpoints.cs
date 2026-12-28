@@ -40,6 +40,7 @@ internal static class FeatureEndpoints
         types.MapGetListTypes();
         types.MapCreateListType();
         types.MapRenameListType();
+        types.MapSetHasQuantities();
         types.MapDeleteListType();
 
         var categories = types.MapGroup("/{listTypeId:guid}/categories");
