@@ -26,5 +26,5 @@ test('the sign-in page leads to Google', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Continue with Google' }).click()
 
-  await page.waitForURL('https://accounts.google.com/**')
+  await expect(page).toHaveURL(/^https:\/\/accounts\.google\.com\//, { timeout: 30_000 })
 })

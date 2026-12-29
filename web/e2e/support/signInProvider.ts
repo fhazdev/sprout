@@ -1,6 +1,6 @@
 import { generateKeyPairSync, sign } from 'node:crypto'
 import { createServer, type IncomingMessage } from 'node:http'
-import { CLIENT_ID, SIGN_IN } from './settings.ts'
+import { CLIENT_ID, SIGN_IN, WEB } from './settings.ts'
 
 // Stands in for Cognito and Google, because Google blocks automated browsers. It lets anyone in as anyone, so it
 // must stay in test code. The API checks its tokens in the same way as Cognito's.
@@ -34,21 +34,18 @@ function userInfo(request: IncomingMessage) {
   return { sub, email: sub, email_verified: 'true', name: sub.split('@')[0] }
 }
 
-const escapeHtml = (text: string | null) =>
-  (text ?? '').replace(/[&"<]/g, (character) => `&#${character.charCodeAt(0)};`)
-
 /** The email they type becomes the code that the web app swaps for tokens. */
-const signInPage = (query: URLSearchParams) => `<!doctype html>
+const signInPage = (state: string) => `<!doctype html>
   <title>Stand-in for Google</title>
-  <form action="${escapeHtml(query.get('redirect_uri'))}">
-    <input type="hidden" name="state" value="${escapeHtml(query.get('state'))}">
+  <form action="${WEB}/auth/callback">
+    <input type="hidden" name="state" value="${encodeURIComponent(state)}">
     <label>Email <input name="code"></label>
     <button>Sign in</button>
   </form>`
 
-const signedOutPage = (query: URLSearchParams) => `<!doctype html>
+const signedOutPage = `<!doctype html>
   <title>Signing out</title>
-  <meta http-equiv="refresh" content="0; url=${escapeHtml(query.get('logout_uri'))}">`
+  <meta http-equiv="refresh" content="0; url=${WEB}/">`
 
 async function readBody(request: IncomingMessage): Promise<URLSearchParams> {
   let body = ''
@@ -69,13 +66,13 @@ async function answer(request: IncomingMessage): Promise<object | string | undef
     case '/user':
       return userInfo(request)
     case '/oauth2/authorize':
-      return signInPage(searchParams)
+      return signInPage(searchParams.get('state') ?? '')
     case '/oauth2/token': {
       const email = (await readBody(request)).get('code') ?? ''
       return { access_token: token(email, 'access'), id_token: token(email, 'id') }
     }
     case '/logout':
-      return signedOutPage(searchParams)
+      return signedOutPage
   }
 }
 

@@ -1,5 +1,13 @@
 import { defineConfig, devices } from '@playwright/test'
-import { API, SIGN_IN, WEB } from './e2e/support/settings.ts'
+import {
+  API,
+  API_PROJECT,
+  CLIENT_ID,
+  CONNECTION,
+  OWNER,
+  SIGN_IN,
+  WEB,
+} from './e2e/support/settings.ts'
 
 // The main journeys, through the real web app, API and Postgres. Only signing in is replaced.
 export default defineConfig({
@@ -20,11 +28,21 @@ export default defineConfig({
   ],
   webServer: [
     { command: 'node e2e/support/signInProvider.ts', url: `${SIGN_IN}/keys` },
-    // It builds the API first.
     {
-      command: 'node e2e/support/startApi.ts',
+      command: `node e2e/support/prepareApi.ts && dotnet run --project ../${API_PROJECT} --configuration Release --no-build --no-launch-profile`,
       url: `${API}/api/v1/health`,
       timeout: 5 * 60_000,
+      env: {
+        // Nothing comes from the settings for local development, which use dev's sign-in.
+        ASPNETCORE_ENVIRONMENT: 'Production',
+        ASPNETCORE_URLS: API,
+        ConnectionStrings__Sprout: CONNECTION,
+        Authentication__Schemes__Bearer__Authority: SIGN_IN,
+        Authentication__Schemes__Bearer__RequireHttpsMetadata: 'false',
+        Authentication__Schemes__Bearer__ValidAudiences__0: CLIENT_ID,
+        Access__OwnerEmail: OWNER,
+        Access__SampleLists: 'true',
+      },
     },
     {
       command: `npm run build && npm run preview -- --port ${new URL(WEB).port} --strictPort`,
