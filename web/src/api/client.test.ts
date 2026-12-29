@@ -52,11 +52,13 @@ it('says so when the server cannot be reached', async () => {
     status: 0,
     message: 'Sprout could not reach the server. Try again.',
   })
+})
 
+it('says so when the server answers with an error of its own', async () => {
   serve({ 'GET /lists': () => new Response('<html>', { status: 502 }) })
   expect(await failure(api.get('/lists'))).toMatchObject({
     status: 502,
-    message: 'Sprout could not reach the server. Try again.',
+    message: 'Something went wrong on our side. Try again.',
   })
 })
 
