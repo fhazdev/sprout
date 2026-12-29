@@ -14,10 +14,13 @@ export default defineConfig({
   server: {
     port: 5173,
     // CloudFront serves the web app and the API from one address, so local development does too.
-    proxy: { '/api': 'http://localhost:5080' },
+    // The end-to-end tests set another address for it.
+    proxy: { '/api': process.env.API_ADDRESS ?? 'http://localhost:5080' },
   },
   test: {
     environment: 'jsdom',
+    // Playwright runs the tests in e2e/.
+    include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: './src/test/setup.ts',
     coverage: {
       include: ['src/**/*.{ts,tsx}'],

@@ -194,9 +194,9 @@ Each deployment applies Terraform, then the database migrations, the API and the
 | Infrastructure | Settings that differ between dev and prod, and GitHub's access | `terraform test`, with a simulated AWS |
 
 - **API integration tests** have their own project. They cover success, validation and permissions for every endpoint. The handler tests ported from todo-app run here too, because its in-memory database skips Postgres constraints and SQL.
-- **End-to-end tests** live in `web/e2e/` and stay few, because they are the slowest. They run in Chromium at desktop and phone sizes.
+- **End-to-end tests** live in `web/e2e/` and stay few, because they are the slowest. They run in Chrome at desktop and phone sizes, with a database of their own in the local Postgres.
 - **Sign-in is replaced in tests.** Google blocks automated browsers, so tests use a stand-in that exists only in test code and is never deployed. Real Google sign-in is checked by hand on dev.
-- **After each deploy,** a short check confirms that the new web app is served, the API is healthy, and a request without a token is refused. Before that, the deployment checks that the API can use its database, which wakes Neon. The outside check is a script until milestone 4, when Playwright takes over and also checks the sign-in page. It does not count as a visit.
+- **After each deploy,** a short check confirms that the new web app is served, the API is healthy, and a request without a token is refused. It also checks that the sign-in page leads to Google. Playwright does this in a job of its own, which cannot use AWS. Before that, the deployment checks that the API can use its database, which wakes Neon. None of this counts as a visit.
 - **When a Playwright test fails,** CI keeps its trace and screenshots. Tests only use sample data.
 
 Journeys covered end to end:
@@ -205,7 +205,7 @@ Journeys covered end to end:
 2. Re-order a type's categories and see every list of that type re-group.
 3. Invite someone, who then sees the shared list.
 4. See the "not approved" screen when the account is not on the allowlist.
-5. Open the report page as the app owner, and be refused as anyone else.
+5. Open the report page as the app owner, and be refused as anyone else. This test arrives with the page.
 
 ## Telemetry
 

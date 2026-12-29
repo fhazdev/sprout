@@ -14,16 +14,20 @@ on:
 
 permissions:
   contents: read
-  id-token: write # Signs in to AWS, so no key is stored
 
 jobs:
   deploy:
     name: Deploy
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write # Signs in to AWS, so no key is stored
     # On GitHub, this must only allow the main branch, and prod must ask for approval. See docs/setup/aws.md.
     environment: ${{ inputs.environment }}
     concurrency: deploy-${{ inputs.environment }}
+    outputs:
+      address: ${{ steps.infrastructure.outputs.address }}
     env:
       ENVIRONMENT: ${{ inputs.environment }}
       TF_IN_AUTOMATION: 'true'
@@ -79,6 +83,7 @@ jobs:
           fi
 
       - name: Apply the infrastructure
+        id: infrastructure
         working-directory: infra
         run: |
           terraform apply -lock-timeout=5m deploy.tfplan
@@ -87,8 +92,8 @@ jobs:
           address=$(terraform output -raw address)
           api_function=$(terraform output -raw api_function_name)
           web_bucket=$(terraform output -raw web_bucket)
+          echo "address=$address" >> "$GITHUB_OUTPUT"
           {
-            echo "ADDRESS=$address"
             echo "API_FUNCTION=$api_function"
             echo "WEB_BUCKET=$web_bucket"
           } >> "$GITHUB_ENV"
@@ -119,5 +124,33 @@ jobs:
           aws s3 cp build/web "s3://$WEB_BUCKET" --recursive --no-progress \
             --exclude "assets/*" --exclude config.json --cache-control no-cache
 
-      - name: Check that it works
-        run: bash .github/scripts/check-deployment.sh "$ADDRESS" build/web/index.html
+  # Looks at it from outside. It has its own job, so that the npm packages it needs cannot use AWS.
+  check:
+    name: Check
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: web/package.json
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/download-artifact@v8
+        with:
+          name: build-web
+          path: web/dist
+      - run: npm ci --ignore-scripts
+      - run: npm run test:deployment
+        env:
+          ADDRESS: ${{ needs.deploy.outputs.address }}
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: failed-check-of-${{ inputs.environment }}
+          path: web/playwright-report
+          retention-days: 7

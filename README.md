@@ -106,12 +106,15 @@ The Android app is only a sign-in test so far. It signs in with Google and shows
 ```powershell
 cd api; dotnet format; dotnet test            # Docker must be running
 cd web; npm run format; npm run build; npm test
+cd web; npm run test:e2e                      # Docker must be running, and Chrome installed
 cd mobile; ./gradlew assembleDebug testDebugUnitTest lintDebug
 cd infra; terraform fmt -recursive; terraform init -backend=false; terraform validate; terraform test
 cd infra/bootstrap; terraform init -backend=false; terraform validate; terraform test
 ```
 
 GitHub Actions runs the same checks and SonarQube on every pull request.
+
+The end-to-end tests in `web/e2e/` start the web app, the API and an empty database by themselves, on other ports than local development. Google blocks automated browsers, so a stand-in replaces sign-in. If one fails, open its trace with the `npx playwright show-trace` command it prints.
 
 ### Changing the API
 

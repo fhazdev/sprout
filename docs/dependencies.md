@@ -67,6 +67,7 @@ Some of these are planned in [plan.md](plan.md) and not installed yet.
 | AWS CLI | Deployments, and setting up AWS by hand |
 | PowerShell 7 | Setting up AWS by hand |
 | Docker | Local Postgres and tests |
+| Google Chrome | End-to-end tests |
 | Android SDK, JDK, Gradle and its Android plugin | Building the Android app |
 | dotnet-sonarscanner | Sends results to SonarQube Cloud from CI |
 | GitHub Actions from GitHub, AWS, HashiCorp and SonarSource | Steps in CI and deployments |
