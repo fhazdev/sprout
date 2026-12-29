@@ -43,6 +43,7 @@ export function fieldMessage(error: Error | null, field: string): string | undef
 
 const UNREACHABLE = 'Sprout could not reach the server. Try again.'
 const SERVER_ERROR = 'Something went wrong on our side. Try again.'
+const SIGNED_OUT = 'Please sign in again.'
 
 async function send(
   method: string,
@@ -70,11 +71,15 @@ async function send(
   }
 }
 
+function fallbackMessage(status: number): string {
+  if (status === 401) return SIGNED_OUT
+  return status >= 500 ? SERVER_ERROR : 'That did not work.'
+}
+
 async function toApiError(response: Response): Promise<ApiError> {
   const problem: Problem = await response.json().catch(() => ({}))
-  const fallback = response.status >= 500 ? SERVER_ERROR : 'That did not work.'
 
-  return new ApiError(response.status, problem.detail ?? fallback, problem)
+  return new ApiError(response.status, problem.detail ?? fallbackMessage(response.status), problem)
 }
 
 async function request<T>(
@@ -84,7 +89,7 @@ async function request<T>(
   signal?: AbortSignal,
 ): Promise<T> {
   const token = await accessToken()
-  if (!token) throw new ApiError(401, 'Please sign in again.')
+  if (!token) throw new ApiError(401, SIGNED_OUT)
 
   const response = await send(method, path, token, body, signal)
   if (!response.ok) throw await toApiError(response)
