@@ -8,7 +8,9 @@ export function createQueryClient(): QueryClient {
   /** Checks the account again when a request finds that the session has ended, or that approval was removed. */
   function checkAccount(error: Error) {
     if (error instanceof ApiError && (error.isSignedOut || error.isNotApproved)) {
-      void client.resetQueries({ queryKey: accountKey })
+      // What is on screen stays there meanwhile. Clearing it would make the screens load again, and if the API
+      // still refused them, that would never end.
+      void client.invalidateQueries({ queryKey: accountKey })
     }
   }
 

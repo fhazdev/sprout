@@ -1,4 +1,3 @@
-import { ApiError } from '@/api/client'
 import { Button } from './Button'
 
 export function Loading() {
@@ -41,9 +40,9 @@ interface ErrorStateProps {
   onRetry?: () => void
 }
 
-/** Shows nothing if there is no error, or if the session has ended, because the app is about to leave the screen. */
+/** Shows nothing if there is no error. */
 export function ErrorState({ error, onRetry }: ErrorStateProps) {
-  if (!error || (error instanceof ApiError && error.isSignedOut)) return null
+  if (!error) return null
 
   return (
     <div role="alert" className="rounded-card bg-accent-200 p-4 text-center">

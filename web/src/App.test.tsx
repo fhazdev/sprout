@@ -15,6 +15,7 @@ const signedIn = {
   'GET /list-types': [groceryType],
 }
 
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const location = () => screen.getByLabelText('Location').textContent
 const googleButton = () => screen.findByRole('button', { name: 'Continue with Google' })
 
@@ -98,6 +99,48 @@ describe('someone who is signed in', () => {
     renderAt('/lists', <App />)
 
     expect(await googleButton()).toBeInTheDocument()
+  })
+
+  it('is told when their approval was removed', async () => {
+    let approved = true
+    serve({
+      ...signedIn,
+      'POST /sign-in': () =>
+        approved ? json(account) : problem(403, 'not_approved', 'Not approved.'),
+      'GET /lists': () => {
+        approved = false
+        return problem(403, 'not_approved', 'Not approved.')
+      },
+    })
+    renderAt('/lists', <App />)
+
+    expect(await screen.findByRole('heading', { name: 'Not approved yet' })).toBeInTheDocument()
+  })
+
+  it.each([
+    ['Not approved.', () => problem(403, 'not_approved', 'Not approved.')],
+    ['Please sign in again.', () => json({ message: 'Unauthorized' }, 401)],
+  ])('checks only once when they can sign in but are refused: %s', async (message, refuse) => {
+    let refused = true
+    const calls = serve({
+      ...signedIn,
+      // A real API takes long enough for the screen to change in the meantime.
+      'POST /sign-in': async () => {
+        await pause(10)
+        return json(account)
+      },
+      'GET /lists': () => (refused ? refuse() : json([summary()])),
+    })
+    renderAt('/lists', <App />)
+
+    expect(await screen.findByText(message)).toBeInTheDocument()
+    // Long enough for it to ask many more times, if it were going to.
+    await act(() => pause(200))
+    expect(calls.map(({ path }) => path)).toEqual(['/sign-in', '/lists', '/sign-in'])
+
+    refused = false
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByRole('link', { name: /Groceries/ })).toBeInTheDocument()
   })
 
   it('can try again when the API is down', async () => {
