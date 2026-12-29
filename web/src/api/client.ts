@@ -42,6 +42,7 @@ export function fieldMessage(error: Error | null, field: string): string | undef
 }
 
 const UNREACHABLE = 'Sprout could not reach the server. Try again.'
+const SERVER_ERROR = 'Something went wrong on our side. Try again.'
 
 async function send(
   method: string,
@@ -71,7 +72,7 @@ async function send(
 
 async function toApiError(response: Response): Promise<ApiError> {
   const problem: Problem = await response.json().catch(() => ({}))
-  const fallback = response.status >= 500 ? UNREACHABLE : 'That did not work.'
+  const fallback = response.status >= 500 ? SERVER_ERROR : 'That did not work.'
 
   return new ApiError(response.status, problem.detail ?? fallback, problem)
 }

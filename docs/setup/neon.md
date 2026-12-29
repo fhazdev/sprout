@@ -37,8 +37,8 @@ Do this before adding any real data.
 1. Open **Branches** and click **New branch**.
 2. Choose `production` as the **Parent branch**, and name the new branch `dev`.
 3. Select **Schema only**. The other options copy production data.
-4. **Uncheck "Automatically delete branch after".** It is on by default and would delete the branch after one day.
-5. Click **Create**.
+4. **Uncheck "Automatically delete branch after".** It is on by default, and would permanently delete the branch and its data after one day. Dev would then stop working.
+5. Click **Create**, then open the branch and check that it shows no expiry date.
 6. On the `dev` branch, check that the `sprout_owner` role and `sprout` database exist. If either is missing, repeat step 2 there.
 7. Under **Roles**, choose **Reset password** for `sprout_owner`, so that dev and prod have different passwords. Save the new one.
 
@@ -124,6 +124,15 @@ Do this in milestone 4. The telemetry page uses the key to show compute hours an
 3. Save it in your password manager. It is shown only once.
 
 The key cannot delete the project, but it can change what is inside it, so treat it like a database password.
+
+## If the dev branch is deleted
+
+The dev site shows an error when you sign in. The API's logs show `28P01` (wrong password), even though the saved connection string has not changed. The data is lost, but you can rebuild the rest:
+
+1. Check under **Branches** that `dev` is really gone.
+2. Repeat [step 3](#3-create-the-dev-branch), and step 4 on `dev` only. If step 4 says that `sprout_app` already exists, leave out the `CREATE ROLE` line and run the rest.
+3. Save the two new `dev` connection strings from step 5 in AWS, over the old ones: [aws.md](aws.md#6-save-the-settings). Paste them without quotes. Check that both hosts belong to `dev`, because the next deployment creates tables wherever the migrations string points.
+4. In GitHub, rerun the latest **CI** run on `main`. It creates the tables, and checks that the API can use them.
 
 ## Good to know
 
