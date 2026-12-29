@@ -92,6 +92,33 @@ jobs:
           if-no-files-found: error
           retention-days: 30 # The same as build-api
 
+  e2e:
+    name: End to end
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: web/package.json
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --ignore-scripts
+      # Starts Postgres, the API and the web app, and uses the Chrome that GitHub's computers have.
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: failed-end-to-end-tests
+          path: web/playwright-report
+          retention-days: 7
+
   android:
     name: Android
     runs-on: ubuntu-latest
@@ -193,7 +220,7 @@ jobs:
             /k:fhazdev_sprout /o:fhazdev /d:sonar.region=us \
             /d:sonar.projectBaseDir="$GITHUB_WORKSPACE" \
             /d:sonar.exclusions="design/**,**/Migrations/**,web/src/api/schema.ts" \
-            /d:sonar.coverage.exclusions="web/src/main.tsx,web/src/test/**,web/vite.config.ts,infra/**,mobile/**" \
+            /d:sonar.coverage.exclusions="web/src/main.tsx,web/src/test/**,web/e2e/**,web/*.config.ts,infra/**,mobile/**" \
             /d:sonar.cs.vscoveragexml.reportsPaths="$GITHUB_WORKSPACE/api/TestResults/**/*.xml" \
             /d:sonar.javascript.lcov.reportPaths="$GITHUB_WORKSPACE/web/coverage/lcov.info" \
             /d:sonar.qualitygate.wait=true
@@ -202,7 +229,7 @@ jobs:
 
   dev:
     name: Dev
-    needs: [api, web, infra]
+    needs: [api, web, e2e, infra]
     if: github.event_name == 'push' && contains(vars.DEPLOY_TO, 'dev')
     permissions:
       contents: read
