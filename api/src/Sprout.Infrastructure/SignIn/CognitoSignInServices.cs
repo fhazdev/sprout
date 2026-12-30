@@ -1,3 +1,4 @@
+using Amazon.CognitoIdentityProvider;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -23,7 +24,11 @@ internal static class CognitoSignInServices
                 options.TokenValidationParameters.AudienceValidator = IsAccessTokenForSprout;
             });
 
+        services.AddOptions<SignInOptions>().BindConfiguration("SignIn");
         services.AddHttpContextAccessor();
+
+        // Only created when someone deletes their account, because it slows down a cold start.
+        services.AddSingleton(new Lazy<IAmazonCognitoIdentityProvider>(() => new AmazonCognitoIdentityProviderClient()));
         services.AddHttpClient<ISignIn, CognitoSignIn>(client => client.Timeout = TimeSpan.FromSeconds(10));
         return services;
     }

@@ -1,4 +1,5 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { signOut } from '@/auth/cognito'
 import { api } from './client'
 import type {
   Category,
@@ -339,5 +340,17 @@ export function useRemoveMember(listId: string) {
   return useMutation({
     mutationFn: (memberId: string) => api.delete(`/lists/${listId}/members/${memberId}`),
     onSuccess: () => client.invalidateQueries({ queryKey: keys.lists }),
+  })
+}
+
+// Account
+
+/** Also signs out, which leaves the page. */
+export function useDeleteAccount() {
+  return useMutation({
+    mutationFn: async () => {
+      await api.delete('/account')
+      await signOut()
+    },
   })
 }

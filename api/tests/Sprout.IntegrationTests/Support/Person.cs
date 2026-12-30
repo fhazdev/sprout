@@ -23,6 +23,8 @@ public sealed class Person(HttpClient http, string signInId, string email)
 
     public string SignInId => signInId;
 
+    public string Username => SignInProvider.UsernameFor(signInId);
+
     public string Email => email;
 
     /// <summary>Sent with every request, so that a test can find its own log lines.</summary>

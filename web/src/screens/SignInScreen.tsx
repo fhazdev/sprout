@@ -4,6 +4,7 @@ import sproutMark from '@/assets/sprout-mark.svg'
 import { signIn } from '@/auth/cognito'
 import { saveDestination } from '@/auth/destination'
 import { useAccount } from '@/auth/useAccount'
+import { PrivacyLink } from '@/components/layout/PrivacyLink'
 import { Button } from '@/components/ui/Button'
 
 export interface SignInState {
@@ -59,6 +60,7 @@ export function SignInScreen() {
         </span>
         Continue with Google
       </Button>
+      <PrivacyLink />
     </main>
   )
 }

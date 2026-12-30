@@ -43,6 +43,20 @@ public sealed class TelemetryTests(SproutApi api)
     }
 
     [Fact]
+    public async Task A_visit_is_one_log_line_and_needs_no_account_or_database()
+    {
+        var visitor = api.NewPerson();
+        visitor.UseToken(null);
+        visitor.UseClient("web/1.4.0");
+
+        await visitor.SendAsync(HttpMethod.Post, "visits");
+
+        var line = (await api.Logs.ForAsync(visitor)).ShouldHaveSingleItem();
+        Describe(line).ShouldBe("POST /api/v1/visits 204");
+        line.Properties["Client"].ShouldBe(new ScalarValue("web/1.4.0"));
+    }
+
+    [Fact]
     public async Task A_change_logs_how_many_rows_it_changed()
     {
         var maya = await api.NewMemberAsync();

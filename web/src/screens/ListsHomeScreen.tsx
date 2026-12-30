@@ -1,7 +1,6 @@
 import { Link, useNavigate } from 'react-router'
 import { useLists } from '@/api/hooks'
 import type { ListSummary } from '@/api/types'
-import { signOut } from '@/auth/cognito'
 import { useAccount } from '@/auth/useAccount'
 import { AvatarStack } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
@@ -31,9 +30,9 @@ export function ListsHomeScreen() {
           variant="quiet"
           size="small"
           className="mt-1 -mr-2 shrink-0"
-          onClick={() => void signOut()}
+          onClick={() => void navigate('/account')}
         >
-          Sign out
+          Account
         </Button>
       </header>
 

@@ -111,6 +111,16 @@ Allowlist rules:
 
 Removing an approval has no screen yet. It is a row deleted from `approved_emails` by hand.
 
+**Deleting an account** (`DELETE /api/v1/account`) removes:
+
+- The person's account, lists and types. People they shared those lists with lose them too.
+- Their approval, and invitations still waiting for them. They need a new invitation to come back, so an app that is still signed in elsewhere cannot create the account again. The app owner is the exception.
+- Their Cognito user, which holds their name and email. This goes first, because it can be repeated if the rest fails. It is skipped in local development, which shares dev's user pool.
+
+Items they added to other people's lists stay, without their name. Backups are not changed.
+
+Someone who signs in without being approved still gets a Cognito user, with their name and email. Deleting it is done by hand.
+
 The Cognito user pool (milestone 3) must:
 
 - Map Google's `email`, `email_verified` and `name` to the user pool. Without `email_verified`, everyone is refused.
@@ -205,7 +215,8 @@ Journeys covered end to end:
 2. Re-order a type's categories and see every list of that type re-group.
 3. Invite someone, who then sees the shared list.
 4. See the "not approved" screen when the account is not on the allowlist.
-5. Open the report page as the app owner, and be refused as anyone else. This test arrives with the page.
+5. Delete an account, and need a new invitation to come back.
+6. Open the report page as the app owner, and be refused as anyone else. This test arrives with the page.
 
 ## Telemetry
 
@@ -225,8 +236,8 @@ Every operation is logged, and the app owner gets a report page in the web app. 
 - **Query names:** come from the slice, such as `GetList.Items`. A test fails if a query has no name.
 - **Rows scanned:** Postgres only reports this through `EXPLAIN ANALYZE`, which runs the query again. Every read is measured locally and in tests. In dev and prod, only reads slower than 200 ms and a 5% sample are measured. Writes are never run twice, so they only report rows changed. Time spent measuring is left out of the logged times.
 - **App version:** the web and Android apps send it with every request, as `X-Sprout-Client: web/1.4.0` or `android/1.4.0`.
-- **Visits:** one per browser session, and a new one after 30 minutes idle. A session cookie holds only the time of last activity. Signed-out visitors count too, so this endpoint is public and tightly rate-limited.
-- **Privacy:** item text, emails, tokens, IP addresses and query values are never logged. The privacy page explains what is recorded.
+- **Visits:** one per browser session, and a new one after 30 minutes idle. A session cookie holds only the time of last activity. Signed-out visitors count too, so this endpoint is public, and API Gateway allows one visit a second for everyone together, with bursts of 5. It does not use the database.
+- **Privacy:** item text, emails, tokens, IP addresses and query values are never logged. The privacy page explains what is recorded, so update it whenever that changes.
 
 ### Log lines
 
@@ -240,6 +251,8 @@ The API writes one JSON object per line. The daily job tells them apart by their
 | Read that could not be measured | `MeasuredQuery`, `MeasureError`. The query itself worked, and has its own line |
 | Unexpected error | `Exception`, with the types and stack traces but not the messages, which can hold private text |
 | Slow connection | `ConnectMs`, when connecting takes 100 ms or more. It usually means that Neon was asleep |
+
+A visit is the request line for `POST /api/v1/visits`.
 
 All of them have the trace ID in `@tr`. Lambda reports its own cold start times.
 

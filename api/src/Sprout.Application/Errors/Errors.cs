@@ -16,7 +16,7 @@ public sealed class NotSignedInException() : Exception("Please sign in again.");
 
 /// <summary>The sign-in provider did not answer properly.</summary>
 public sealed class SignInUnavailableException(Exception? innerException = null)
-    : Exception("Signing in is not working at the moment. Try again shortly.", innerException);
+    : Exception("The sign-in service is not working at the moment. Try again shortly.", innerException);
 
 public sealed class ConflictException(string message, Exception? innerException = null)
     : Exception(message, innerException);

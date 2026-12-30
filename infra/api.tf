@@ -27,6 +27,12 @@ data "aws_iam_policy_document" "api" {
     actions   = ["ssm:GetParametersByPath"]
     resources = ["arn:aws:ssm:us-west-2:${data.aws_caller_identity.current.account_id}:parameter${local.parameter_path}/api"]
   }
+
+  statement {
+    sid       = "DeleteAccounts"
+    actions   = ["cognito-idp:AdminDeleteUser"]
+    resources = [aws_cognito_user_pool.main.arn]
+  }
 }
 
 resource "aws_iam_role" "api" {
@@ -72,6 +78,7 @@ resource "aws_lambda_function" "api" {
 
         ParameterStore__Path                       = "${local.parameter_path}/api"
         Authentication__Schemes__Bearer__Authority = local.token_issuer
+        SignIn__UserPoolId                         = aws_cognito_user_pool.main.id
       },
       {
         for index, client_id in local.client_ids :

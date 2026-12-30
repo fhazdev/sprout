@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Sprout.Application.Features.Access.DeleteAccount;
 using Sprout.Application.Features.Access.GetAccount;
 using Sprout.Application.Features.Access.SignIn;
 
@@ -10,5 +11,6 @@ internal static class AccessFeature
         services
             .AddScoped<Allowlist>()
             .AddQueryHandler<GetAccountQuery, AccountResponse?, GetAccountHandler>()
-            .AddCommandHandler<SignInCommand, SignInResponse, SignInHandler>();
+            .AddCommandHandler<SignInCommand, SignInResponse, SignInHandler>()
+            .AddCommandHandler<DeleteAccountCommand, DeleteAccountHandler>();
 }

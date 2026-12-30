@@ -1,3 +1,4 @@
+using Amazon.CognitoIdentityProvider;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -23,6 +24,8 @@ public sealed class SproutApi : WebApplicationFactory<Program>, IAsyncLifetime
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:18-alpine").Build();
 
     public SignInProvider SignInProvider { get; } = new();
+
+    public UserPool UserPool { get; } = new();
 
     public BeforeSave BeforeSave { get; } = new();
 
@@ -86,6 +89,7 @@ public sealed class SproutApi : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Access:OwnerEmail", OwnerEmail);
         builder.UseSetting("Authentication:Schemes:Bearer:Authority", SignInProvider.Authority);
         builder.UseSetting("Authentication:Schemes:Bearer:ValidAudiences:0", SignInProvider.ClientId);
+        builder.UseSetting("SignIn:UserPoolId", UserPool.Id);
         builder.UseSetting("Telemetry:MeasuredReadPercent", "100");
         builder.UseSetting("Telemetry:SlowConnectionMilliseconds", "0");
 
@@ -93,6 +97,7 @@ public sealed class SproutApi : WebApplicationFactory<Program>, IAsyncLifetime
         {
             services.ConfigureDbContext<AppDbContext>(options => options.AddInterceptors(BeforeSave, new RequireQueryNames()));
             services.AddSingleton<ILogEventSink>(Logs);
+            services.AddSingleton(new Lazy<IAmazonCognitoIdentityProvider>(UserPool));
             services.Configure<JwtBearerOptions>(
                 JwtBearerDefaults.AuthenticationScheme, options => options.BackchannelHttpHandler = SignInProvider);
             services.ConfigureHttpClientDefaults(client =>
@@ -103,6 +108,7 @@ public sealed class SproutApi : WebApplicationFactory<Program>, IAsyncLifetime
     public override async ValueTask DisposeAsync()
     {
         await base.DisposeAsync();
+        UserPool.Dispose();
         await _postgres.DisposeAsync();
     }
 }
