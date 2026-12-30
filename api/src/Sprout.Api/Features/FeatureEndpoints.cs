@@ -4,6 +4,7 @@ using Sprout.Api.Features.Items;
 using Sprout.Api.Features.Lists;
 using Sprout.Api.Features.ListTypes;
 using Sprout.Api.Features.Members;
+using Sprout.Api.Features.Visits;
 
 namespace Sprout.Api.Features;
 
@@ -15,6 +16,8 @@ internal static class FeatureEndpoints
         api.MapGetHealth();
         api.MapCheckDatabase();
         api.MapSignIn();
+        api.MapDeleteAccount();
+        api.MapRecordVisit();
 
         var lists = api.MapGroup("/lists").WithTags("Lists");
         lists.MapGetLists();

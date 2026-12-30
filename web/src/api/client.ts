@@ -45,6 +45,8 @@ const UNREACHABLE = 'Sprout could not reach the server. Try again.'
 const SERVER_ERROR = 'Something went wrong on our side. Try again.'
 const SIGNED_OUT = 'Please sign in again.'
 
+const CLIENT = { 'X-Sprout-Client': `web/${__APP_VERSION__}` }
+
 async function send(
   method: string,
   path: string,
@@ -53,8 +55,8 @@ async function send(
   signal?: AbortSignal,
 ): Promise<Response> {
   const headers: Record<string, string> = {
+    ...CLIENT,
     Authorization: `Bearer ${token}`,
-    'X-Sprout-Client': `web/${__APP_VERSION__}`,
   }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
 
@@ -95,6 +97,14 @@ async function request<T>(
   if (!response.ok) throw await toApiError(response)
 
   return response.status === 204 ? (undefined as T) : response.json()
+}
+
+/** Counts a visit. It says nothing about who is visiting, and nobody is told if it fails. */
+export async function recordVisit(): Promise<void> {
+  // Signing in leaves the page, and keepalive lets this finish.
+  await fetch('/api/v1/visits', { method: 'POST', headers: CLIENT, keepalive: true }).catch(
+    () => {},
+  )
 }
 
 export const api = {

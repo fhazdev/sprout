@@ -10,6 +10,13 @@ public interface ISignIn
     /// <exception cref="NotSignedInException">The provider no longer accepts the caller's token.</exception>
     /// <exception cref="SignInUnavailableException">The provider did not answer properly.</exception>
     Task<SignInProfile> GetProfileAsync(CancellationToken ct);
+
+    /// <summary>
+    /// Deletes what the provider knows about the caller. It is safe to repeat. Does nothing where this copy of Sprout
+    /// shares its provider with another, such as on your own computer.
+    /// </summary>
+    /// <exception cref="SignInUnavailableException">The provider did not answer properly.</exception>
+    Task DeleteAsync(CancellationToken ct);
 }
 
 public sealed record SignInProfile(string? Email, bool IsEmailVerified, string? Name);

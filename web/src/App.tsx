@@ -7,11 +7,13 @@ import { PhoneFrame } from '@/components/layout/PhoneFrame'
 import { TabBar } from '@/components/layout/TabBar'
 import { ErrorState, Loading, OfflineBanner } from '@/components/ui/States'
 import { useOnline } from '@/lib/useOnline'
+import { AccountScreen } from '@/screens/AccountScreen'
 import { ListDetailScreen } from '@/screens/ListDetailScreen'
 import { ListsHomeScreen } from '@/screens/ListsHomeScreen'
 import { ListTypesScreen } from '@/screens/ListTypesScreen'
 import { NewListScreen } from '@/screens/NewListScreen'
 import { NotApprovedScreen } from '@/screens/NotApprovedScreen'
+import { PrivacyScreen } from '@/screens/PrivacyScreen'
 import { SharedWithScreen } from '@/screens/SharedWithScreen'
 import { SignInScreen, type SignInState } from '@/screens/SignInScreen'
 import { TodayScreen } from '@/screens/TodayScreen'
@@ -58,6 +60,7 @@ export function App() {
 
       <Routes>
         <Route path="/signin" element={<SignInScreen />} />
+        <Route path="/privacy" element={<PrivacyScreen />} />
 
         <Route element={<RequireAccount />}>
           <Route path={CALLBACK_PATH} element={<Navigate to={savedDestination()} replace />} />
@@ -68,6 +71,7 @@ export function App() {
             <Route path="/types" element={<ListTypesScreen />} />
           </Route>
 
+          <Route path="/account" element={<AccountScreen />} />
           <Route path="/lists/new" element={<NewListScreen />} />
           <Route path="/lists/:listId" element={<ListDetailScreen />} />
           <Route path="/lists/:listId/members" element={<SharedWithScreen />} />

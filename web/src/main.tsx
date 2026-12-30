@@ -8,6 +8,7 @@ import { configureSignIn } from '@/auth/cognito'
 import { PhoneFrame } from '@/components/layout/PhoneFrame'
 import { ErrorState } from '@/components/ui/States'
 import { loadConfig } from '@/config'
+import { countVisits } from '@/lib/visits'
 import './index.css'
 
 const element = document.getElementById('root')
@@ -16,6 +17,7 @@ const root = createRoot(element)
 
 try {
   configureSignIn(await loadConfig())
+  countVisits()
   root.render(
     <StrictMode>
       <QueryClientProvider client={createQueryClient()}>

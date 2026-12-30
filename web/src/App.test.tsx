@@ -34,6 +34,19 @@ describe('someone who is signed out', () => {
     expect(await googleButton()).toBeEnabled()
   })
 
+  it('can read the privacy page without signing in, and go back', async () => {
+    const calls = serve({})
+    vi.mocked(accessToken).mockResolvedValue(null)
+    renderAt('/signin', <App />)
+
+    await userEvent.click(await screen.findByRole('link', { name: 'Privacy' }))
+    expect(screen.getByRole('heading', { name: 'Privacy' })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('link', { name: 'Sprout' }))
+    expect(await googleButton()).toBeInTheDocument()
+    expect(calls).toHaveLength(0)
+  })
+
   it('is told when signing in did not finish, and keeps their destination', async () => {
     serve({})
     saveDestination('/lists/gro')
@@ -87,6 +100,15 @@ describe('someone who is signed in', () => {
 
     await userEvent.click(screen.getByRole('link', { name: 'Types' }))
     expect(await screen.findByText('3 categories · 1 list')).toBeInTheDocument()
+  })
+
+  it('opens their account from their lists', async () => {
+    serve(signedIn)
+    renderAt('/lists', <App />)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Account' }))
+
+    expect(await screen.findByRole('heading', { name: 'Account' })).toBeInTheDocument()
   })
 
   it('has to sign in again when the session ends', async () => {
@@ -188,6 +210,15 @@ describe('someone who is not approved', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Check again' }))
 
     expect(await screen.findByRole('heading', { name: 'My lists' })).toBeInTheDocument()
+  })
+
+  it('can read the privacy page', async () => {
+    serve({ 'POST /sign-in': () => problem(403, 'not_approved', 'Not approved.') })
+    renderAt('/lists', <App />)
+
+    await userEvent.click(await screen.findByRole('link', { name: 'Privacy' }))
+
+    expect(screen.getByRole('heading', { name: 'Privacy' })).toBeInTheDocument()
   })
 
   it.each(['/lists', '/signin'])('can sign out from %s', async (path) => {

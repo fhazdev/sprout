@@ -2,9 +2,12 @@ locals {
   token_issuer = "https://cognito-idp.us-west-2.amazonaws.com/${aws_cognito_user_pool.main.id}"
   client_ids   = [for client in aws_cognito_user_pool_client.app : client.id]
 
+  visits_route = "POST /api/v1/visits"
+
   routes = {
     "ANY /api/{proxy+}"  = { signed_in = true }
     "GET /api/v1/health" = { signed_in = false }
+    (local.visits_route) = { signed_in = false }
   }
 }
 
@@ -70,6 +73,13 @@ resource "aws_apigatewayv2_stage" "main" {
     throttling_burst_limit = 40
   }
 
+  # Anyone can send these. A visit that is refused is not counted, and the visitor does not notice.
+  route_settings {
+    route_key              = local.visits_route
+    throttling_rate_limit  = 1
+    throttling_burst_limit = 5
+  }
+
   # No IP addresses, and no paths, because anyone can put anything in those.
   access_log_settings {
     destination_arn = aws_cloudwatch_log_group.gateway.arn
@@ -83,4 +93,7 @@ resource "aws_apigatewayv2_stage" "main" {
       gatewayError = "$context.integrationErrorMessage"
     })
   }
+
+  # AWS refuses settings for a route that does not exist yet.
+  depends_on = [aws_apigatewayv2_route.main]
 }

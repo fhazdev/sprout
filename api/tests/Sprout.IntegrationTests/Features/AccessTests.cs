@@ -19,7 +19,7 @@ public sealed partial class AccessTests(SproutApi api)
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task Every_endpoint_but_health_needs_a_token()
+    public async Task Every_private_endpoint_needs_a_token()
     {
         var nobody = api.NewPerson();
         nobody.UseToken(null);
@@ -31,7 +31,7 @@ public sealed partial class AccessTests(SproutApi api)
     }
 
     [Fact]
-    public async Task Every_endpoint_but_health_refuses_someone_who_is_not_approved()
+    public async Task Every_private_endpoint_refuses_someone_who_is_not_approved()
     {
         var stranger = api.NewPerson();
 
@@ -45,7 +45,7 @@ public sealed partial class AccessTests(SproutApi api)
     }
 
     [Fact]
-    public async Task Every_endpoint_but_health_refuses_someone_whose_approval_was_removed()
+    public async Task Every_private_endpoint_refuses_someone_whose_approval_was_removed()
     {
         var person = await api.NewMemberAsync();
         await api.WithDbAsync(db =>
@@ -271,7 +271,7 @@ public sealed partial class AccessTests(SproutApi api)
     private static bool IsNewAccount(DbContext db, Person person) =>
         db.ChangeTracker.Entries<User>().Any(user => user.State == EntityState.Added && user.Entity.Email == person.Email);
 
-    /// <summary>Every endpoint except health, with made-up ids. A new endpoint is covered without being added here.</summary>
+    /// <summary>Every endpoint except health and visits, with made-up ids. A new endpoint is covered without being added here.</summary>
     private List<(HttpMethod Method, string Path)> Endpoints()
     {
         var endpoints = api.Services.GetRequiredService<EndpointDataSource>().Endpoints
@@ -279,7 +279,7 @@ public sealed partial class AccessTests(SproutApi api)
             .Select(endpoint => (
                 HttpMethod.Parse(endpoint.Metadata.GetRequiredMetadata<HttpMethodMetadata>().HttpMethods.Single()),
                 Path: RouteId().Replace(endpoint.RoutePattern.RawText!, Guid.NewGuid().ToString())["/api/v1/".Length..]))
-            .Where(endpoint => endpoint.Path is not ("health" or "health/database"))
+            .Where(endpoint => endpoint.Path is not ("health" or "health/database" or "visits"))
             .ToList();
         endpoints.Count.ShouldBeGreaterThan(20);
         return endpoints;

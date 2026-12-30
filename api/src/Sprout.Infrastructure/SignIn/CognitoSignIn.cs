@@ -3,6 +3,9 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Amazon.CognitoIdentityProvider;
+using Amazon.CognitoIdentityProvider.Model;
+using Amazon.Runtime;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
@@ -14,7 +17,11 @@ namespace Sprout.Infrastructure.SignIn;
 
 /// <summary>Reads the caller's id from their access token, and their details from Cognito.</summary>
 internal sealed class CognitoSignIn(
-    HttpClient http, IHttpContextAccessor accessor, IOptionsMonitor<JwtBearerOptions> options) : ISignIn
+    HttpClient http,
+    IHttpContextAccessor accessor,
+    IOptionsMonitor<JwtBearerOptions> options,
+    IOptions<SignInOptions> signInOptions,
+    Lazy<IAmazonCognitoIdentityProvider> cognito) : ISignIn
 {
     private HttpContext Context =>
         accessor.HttpContext ?? throw new InvalidOperationException("There is no request to sign in.");
@@ -37,6 +44,32 @@ internal sealed class CognitoSignIn(
         }
         catch (Exception exception) when (
             exception is HttpRequestException or JsonException
+            || (exception is OperationCanceledException && !ct.IsCancellationRequested))
+        {
+            throw new SignInUnavailableException(exception);
+        }
+    }
+
+    public async Task DeleteAsync(CancellationToken ct)
+    {
+        if (signInOptions.Value.UserPoolId is not { Length: > 0 } userPoolId)
+        {
+            return;
+        }
+
+        var username = Context.User.FindFirst("username")?.Value
+            ?? throw new InvalidOperationException("The caller's token has no username.");
+        try
+        {
+            await cognito.Value.AdminDeleteUserAsync(
+                new AdminDeleteUserRequest { UserPoolId = userPoolId, Username = username }, ct);
+        }
+        catch (UserNotFoundException)
+        {
+            // An earlier try got this far.
+        }
+        catch (Exception exception) when (
+            exception is AmazonServiceException or AmazonClientException or HttpRequestException
             || (exception is OperationCanceledException && !ct.IsCancellationRequested))
         {
             throw new SignInUnavailableException(exception);

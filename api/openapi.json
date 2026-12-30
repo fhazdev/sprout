@@ -66,6 +66,34 @@
         }
       }
     },
+    "/api/v1/account": {
+      "delete": {
+        "tags": [
+          "Access"
+        ],
+        "summary": "Delete the caller's account and everything they own",
+        "operationId": "DeleteAccount",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/visits": {
+      "post": {
+        "tags": [
+          "Visits"
+        ],
+        "summary": "Count a visit, without saying whose it is",
+        "operationId": "RecordVisit",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/lists": {
       "get": {
         "tags": [
@@ -1471,6 +1499,9 @@
     },
     {
       "name": "Access"
+    },
+    {
+      "name": "Visits"
     },
     {
       "name": "Lists"

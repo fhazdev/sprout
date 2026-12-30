@@ -1,5 +1,6 @@
 import sproutMark from '@/assets/sprout-mark.svg'
 import { signOut } from '@/auth/cognito'
+import { PrivacyLink } from '@/components/layout/PrivacyLink'
 import { Button } from '@/components/ui/Button'
 
 export function NotApprovedScreen({ onCheckAgain }: { onCheckAgain: () => void }) {
@@ -17,6 +18,7 @@ export function NotApprovedScreen({ onCheckAgain }: { onCheckAgain: () => void }
       <Button variant="ghost" size="small" onClick={() => void signOut()}>
         Sign out
       </Button>
+      <PrivacyLink />
     </main>
   )
 }

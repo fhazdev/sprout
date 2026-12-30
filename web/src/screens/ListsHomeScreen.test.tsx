@@ -1,7 +1,6 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it } from 'vitest'
-import { signOut } from '@/auth/cognito'
 import { problem, serve } from '@/test/api'
 import { account, maya, summary } from '@/test/fixtures'
 import { renderAt } from '@/test/render'
@@ -44,12 +43,12 @@ it('can try again when the lists do not load', async () => {
   expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
 })
 
-it('signs out, and starts a new list', async () => {
+it('opens the account, and starts a new list', async () => {
   serve({ 'POST /sign-in': account, 'GET /lists': [] })
   renderAt('/lists', <ListsHomeScreen />)
 
-  await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
-  expect(signOut).toHaveBeenCalledOnce()
+  await userEvent.click(screen.getByRole('button', { name: 'Account' }))
+  expect(screen.getByLabelText('Location')).toHaveTextContent('/account')
 
   await userEvent.click(screen.getByRole('button', { name: 'New list' }))
   expect(screen.getByLabelText('Location')).toHaveTextContent('/lists/new')

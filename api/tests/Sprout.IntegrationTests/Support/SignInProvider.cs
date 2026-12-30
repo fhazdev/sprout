@@ -39,6 +39,9 @@ public sealed class SignInProvider : HttpMessageHandler
         }
     }
 
+    /// <summary>Cognito's own name for someone from Google, which is not the same as their sign-in id.</summary>
+    public static string UsernameFor(string signInId) => $"Google_{signInId}";
+
     public static string TokenFor(
         string signInId,
         string issuer = Authority,
@@ -57,6 +60,7 @@ public sealed class SignInProvider : HttpMessageHandler
             Claims = new Dictionary<string, object>
             {
                 ["sub"] = signInId,
+                ["username"] = UsernameFor(signInId),
                 ["client_id"] = clientId,
                 ["token_use"] = use,
             },

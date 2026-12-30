@@ -51,8 +51,18 @@ run "dev" {
   }
 
   assert {
-    condition     = [for route in aws_apigatewayv2_route.main : route.route_key if route.authorization_type != "JWT"] == ["GET /api/v1/health"]
-    error_message = "Only the health check may be open to people who have not signed in."
+    condition     = [for route in aws_apigatewayv2_route.main : route.route_key if route.authorization_type != "JWT"] == ["GET /api/v1/health", "POST /api/v1/visits"]
+    error_message = "Only the health check and visits may be open to people who have not signed in."
+  }
+
+  assert {
+    condition     = [for route in aws_apigatewayv2_stage.main.route_settings : "${route.route_key} ${route.throttling_rate_limit}"] == ["POST /api/v1/visits 1"]
+    error_message = "Anyone can record a visit, so it needs a tight limit."
+  }
+
+  assert {
+    condition     = aws_lambda_function.api.environment[0].variables["SignIn__UserPoolId"] == aws_cognito_user_pool.main.id
+    error_message = "Deleting an account must delete the person from Cognito too."
   }
 
   assert {

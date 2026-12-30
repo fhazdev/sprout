@@ -29,6 +29,7 @@ Some of these are planned in [plan.md](plan.md) and not installed yet.
 | Scalar | API reference page in development |
 | Amazon.Lambda.AspNetCoreServer.Hosting | Running ASP.NET Core on Lambda |
 | AWS SDK for .NET (SSM) | Reading settings from Parameter Store |
+| AWS SDK for .NET (Cognito) | Deleting someone's sign-in with their account |
 | AWS SDK for .NET (CloudWatch Logs, Budgets) | Daily telemetry job |
 | xUnit, Shouldly, NSubstitute | Tests |
 | Microsoft.Testing.Extensions.CodeCoverage | Test coverage |
