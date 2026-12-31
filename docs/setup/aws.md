@@ -161,6 +161,18 @@ If the deployment skips **Dev**, GitHub has not picked up the new variable. Merg
 
 The last step of the deployment checks the address from outside. If only that step fails, check the DNS record from step 7.
 
+## 9. Run the telemetry job on dev
+
+In prod, this runs by itself every day. In dev it only runs when you ask, so that it does not wake the database:
+
+```powershell
+aws lambda invoke --function-name sprout-dev-telemetry-job --cli-read-timeout 310 "$env:TEMP\telemetry-job.json"
+```
+
+It worked if the answer has no `FunctionError`. If it does, the reason is in the `/aws/lambda/sprout-dev-telemetry-job` log group. The job adds up every full day whose logs dev still has, which is about 6 days.
+
+To save Neon's usage as well, first [create an API key](neon.md#8-create-an-api-key-for-usage-figures).
+
 ## Good to know
 
 - **To pause deployments,** remove the environment from `DEPLOY_TO`, or set it to `none`.

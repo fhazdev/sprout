@@ -6,6 +6,7 @@ namespace Sprout.UnitTests.Lists;
 public sealed class TodoItemTests
 {
     private static readonly Guid _owner = Guid.CreateVersion7();
+    private static readonly DateTimeOffset _now = new(2027, 1, 15, 10, 30, 0, TimeSpan.Zero);
 
     private readonly TodoItem _item = TodoList.Create(_owner, "Groceries", Guid.CreateVersion7())
         .AddItem(" Lettuce ", null, null, _owner);
@@ -21,13 +22,13 @@ public sealed class TodoItemTests
     [Fact]
     public void Ticking_an_item_records_who_and_when_and_unticking_clears_it()
     {
-        _item.SetCompleted(true, _owner);
+        _item.SetCompleted(true, _owner, _now);
 
         _item.IsCompleted.ShouldBeTrue();
-        _item.CompletedAt.ShouldNotBeNull();
+        _item.CompletedAt.ShouldBe(_now);
         _item.CompletedBy.ShouldBe(_owner);
 
-        _item.SetCompleted(false, _owner);
+        _item.SetCompleted(false, _owner, _now);
 
         _item.IsCompleted.ShouldBeFalse();
         _item.CompletedAt.ShouldBeNull();
@@ -37,12 +38,11 @@ public sealed class TodoItemTests
     [Fact]
     public void Ticking_an_item_twice_keeps_the_first_person_and_time()
     {
-        _item.SetCompleted(true, _owner);
-        var completedAt = _item.CompletedAt;
+        _item.SetCompleted(true, _owner, _now);
 
-        _item.SetCompleted(true, Guid.CreateVersion7());
+        _item.SetCompleted(true, Guid.CreateVersion7(), _now.AddMinutes(1));
 
-        (_item.CompletedBy, _item.CompletedAt).ShouldBe((_owner, completedAt));
+        (_item.CompletedBy, _item.CompletedAt).ShouldBe((_owner, _now));
     }
 
     [Fact]

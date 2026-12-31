@@ -8,7 +8,7 @@ public static class ParameterStore
 {
     /// <summary>
     /// On AWS, adds the settings saved in SSM Parameter Store, such as the database password. ParameterStore:Path
-    /// says where they are, and is not set anywhere else.
+    /// says where they are, and is not set anywhere else. The path in ParameterStore:OptionalPath can be empty.
     /// </summary>
     public static async Task AddParameterStoreAsync(this IConfigurationManager configuration)
     {
@@ -16,12 +16,17 @@ public static class ParameterStore
         {
             using var ssm = new AmazonSimpleSystemsManagementClient();
             configuration.AddInMemoryCollection(await ReadAsync(ssm, path));
+
+            if (configuration["ParameterStore:OptionalPath"] is { Length: > 0 } optionalPath)
+            {
+                configuration.AddInMemoryCollection(await ReadAsync(ssm, optionalPath, isOptional: true));
+            }
         }
     }
 
     /// <summary>Turns names such as "/sprout/dev/api/Access/OwnerEmail" into settings such as "Access:OwnerEmail".</summary>
     internal static async Task<Dictionary<string, string?>> ReadAsync(
-        IAmazonSimpleSystemsManagement ssm, string path)
+        IAmazonSimpleSystemsManagement ssm, string path, bool isOptional = false)
     {
         var settings = new Dictionary<string, string?>();
         var request = new GetParametersByPathRequest { Path = path, Recursive = true, WithDecryption = true };
@@ -38,7 +43,7 @@ public static class ParameterStore
         }
         while (!string.IsNullOrEmpty(request.NextToken));
 
-        return settings.Count > 0
+        return settings.Count > 0 || isOptional
             ? settings
             : throw new InvalidOperationException($"There are no settings in Parameter Store under '{path}'.");
     }

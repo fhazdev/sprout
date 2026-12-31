@@ -12,6 +12,7 @@ internal sealed class GetListTypesHandler(IAppDbContext db, ICurrentUser current
             .Where(type => type.OwnerId == currentUser.Id)
             .OrderByDescending(type => type.IsDefault)
             .ThenBy(type => type.CreatedAt)
+            .ThenBy(type => type.Name) // The starter types are created together.
             .Select(type => new { Type = type, ListCount = db.TodoLists.Count(list => list.ListTypeId == type.Id) })
             .ToListAsync(ct);
 

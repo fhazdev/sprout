@@ -5,6 +5,7 @@ using Sprout.Application.Errors;
 using Sprout.Domain.Common;
 using Sprout.Domain.Lists;
 using Sprout.Domain.ListTypes;
+using Sprout.Domain.Telemetry;
 using Sprout.Domain.Users;
 
 namespace Sprout.Infrastructure.Persistence;
@@ -28,6 +29,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     public DbSet<ListMember> ListMembers => Set<ListMember>();
 
+    public DbSet<TelemetryDay> TelemetryDays => Set<TelemetryDay>();
+
+    public DbSet<TelemetryTotal> TelemetryTotals => Set<TelemetryTotal>();
+
+    public DbSet<TelemetryError> TelemetryErrors => Set<TelemetryError>();
+
     async Task IAppDbContext.SaveChangesAsync(CancellationToken ct)
     {
         try
@@ -47,7 +54,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
         // Entities create their own ids. Without this, EF takes a new item on an existing list for a saved one,
         // and updates it instead of inserting it.
-        foreach (var entity in modelBuilder.Model.GetEntityTypes())
+        foreach (var entity in modelBuilder.Model.GetEntityTypes()
+            .Where(entity => entity.ClrType.IsAssignableTo(typeof(Entity))))
         {
             modelBuilder.Entity(entity.ClrType).Property(nameof(Entity.Id)).ValueGeneratedNever();
         }

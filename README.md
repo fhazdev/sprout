@@ -92,6 +92,16 @@ Signing in uses dev's Google sign-in, but the lists come from your own database.
 $env:Access__OwnerEmail = "you@example.com"; dotnet run --project api/src/Sprout.Api
 ```
 
+### Telemetry job
+
+This adds up dev's logs and saves the totals in your local database. It needs access to the dev AWS account: see [aws.md](docs/setup/aws.md). The first two lines lend your AWS sign-in to this terminal, for as long as that sign-in lasts.
+
+```powershell
+$env:AWS_REGION = "us-west-2"
+aws configure export-credentials --profile sprout-dev --format powershell | Invoke-Expression
+dotnet run --project api/src/Sprout.TelemetryJob
+```
+
 ### Android
 
 The Android app is only a sign-in test so far. It signs in with Google and shows your lists from dev.

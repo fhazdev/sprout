@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Sprout.Application.Abstractions;
 using Sprout.Infrastructure.Persistence;
 using Sprout.Infrastructure.SignIn;
@@ -10,9 +11,18 @@ namespace Sprout.Infrastructure;
 
 public static class InfrastructureServices
 {
-    public static IServiceCollection AddInfrastructure(this IServiceCollection services)
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services) =>
+        services.AddDatabase().AddCognitoSignIn();
+
+    /// <summary>What the daily telemetry job needs. It has no sign-in.</summary>
+    public static IServiceCollection AddTelemetryJobInfrastructure(this IServiceCollection services) =>
+        services.AddDatabase().AddTelemetrySources();
+
+    private static IServiceCollection AddDatabase(this IServiceCollection services)
     {
         services.AddOptions<TelemetryOptions>().BindConfiguration("Telemetry");
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<SetEntityTimes>();
         services.AddScoped<QueryLog>();
         services.AddScoped<ConnectionLog>();
         services.AddDbContext<AppDbContext>((provider, options) =>
@@ -23,10 +33,10 @@ public static class InfrastructureServices
             options
                 .UseNpgsql(connectionString)
                 .AddInterceptors(
-                    provider.GetRequiredService<QueryLog>(), provider.GetRequiredService<ConnectionLog>());
+                    provider.GetRequiredService<SetEntityTimes>(),
+                    provider.GetRequiredService<QueryLog>(),
+                    provider.GetRequiredService<ConnectionLog>());
         });
-        services.AddScoped<IAppDbContext>(provider => provider.GetRequiredService<AppDbContext>());
-
-        return services.AddCognitoSignIn();
+        return services.AddScoped<IAppDbContext>(provider => provider.GetRequiredService<AppDbContext>());
     }
 }
