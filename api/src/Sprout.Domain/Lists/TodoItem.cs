@@ -46,7 +46,7 @@ public sealed class TodoItem : Entity
     public Guid? CreatedBy { get; private set; }
 
     /// <summary>Ticks or unticks the item. Does nothing if it already is, so the first person to tick it is kept.</summary>
-    public void SetCompleted(bool completed, Guid userId)
+    public void SetCompleted(bool completed, Guid userId, DateTimeOffset now)
     {
         if (IsCompleted == completed)
         {
@@ -54,7 +54,7 @@ public sealed class TodoItem : Entity
         }
 
         IsCompleted = completed;
-        CompletedAt = completed ? DateTimeOffset.UtcNow : null;
+        CompletedAt = completed ? now : null;
         CompletedBy = completed ? userId : null;
         Touch();
     }

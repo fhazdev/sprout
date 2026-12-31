@@ -12,6 +12,7 @@ internal sealed class GetListsHandler(IAppDbContext db, ICurrentUser currentUser
             .TagWith("Lists")
             .VisibleTo(currentUser.Id)
             .OrderByDescending(list => list.UpdatedAt)
+            .ThenBy(list => list.Name) // Sample lists are created together.
             .Select(list => new
             {
                 list.Id,

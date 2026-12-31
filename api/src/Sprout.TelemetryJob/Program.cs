@@ -22,7 +22,6 @@ if (!builder.Environment.IsDevelopment())
 
 builder.Services.AddOptions<TelemetryJobOptions>().BindConfiguration("TelemetryJob");
 builder.Services
-    .AddSingleton(TimeProvider.System)
     .AddTelemetryJob()
     .AddTelemetryJobInfrastructure();
 

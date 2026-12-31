@@ -120,13 +120,6 @@ public sealed class TelemetryJobHost : IAsyncDisposable
         Warnings.Dispose();
     }
 
-    public sealed class FakeClock : TimeProvider
-    {
-        public DateTimeOffset Now { get; set; } = At("2027-03-10T09:00");
-
-        public override DateTimeOffset GetUtcNow() => Now;
-    }
-
     public static DateTimeOffset At(string time) =>
         DateTimeOffset.Parse(time, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);
 
