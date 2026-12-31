@@ -1,6 +1,6 @@
 namespace Sprout.Domain.Common;
 
-/// <summary>Base for everything stored. Ids are created here, so related entities can be linked before saving.</summary>
+/// <summary>Base for everything stored, except telemetry's totals. Ids are created here, so related entities can be linked before saving.</summary>
 public abstract class Entity
 {
     public Guid Id { get; private set; } = Guid.CreateVersion7();

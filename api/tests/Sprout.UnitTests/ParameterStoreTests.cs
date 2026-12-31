@@ -37,6 +37,14 @@ public sealed class ParameterStoreTests
         error.Message.ShouldContain(Path);
     }
 
+    [Fact]
+    public async Task An_optional_folder_can_have_no_settings()
+    {
+        using var ssm = new FakeParameterStore([[]]);
+
+        (await ParameterStore.ReadAsync(ssm, Path, isOptional: true)).ShouldBeEmpty();
+    }
+
     private sealed class FakeParameterStore(params List<Parameter>[] pages)
         : AmazonSimpleSystemsManagementClient(new AnonymousAWSCredentials(), RegionEndpoint.USWest2)
     {

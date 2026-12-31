@@ -4,6 +4,7 @@
     <Project Path="src/Sprout.Application/Sprout.Application.csproj" />
     <Project Path="src/Sprout.Domain/Sprout.Domain.csproj" />
     <Project Path="src/Sprout.Infrastructure/Sprout.Infrastructure.csproj" />
+    <Project Path="src/Sprout.TelemetryJob/Sprout.TelemetryJob.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Sprout.IntegrationTests/Sprout.IntegrationTests.csproj" />

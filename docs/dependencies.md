@@ -28,6 +28,7 @@ Some of these are planned in [plan.md](plan.md) and not installed yet.
 | ASP.NET Core OpenApi | API document, used to generate the clients |
 | Scalar | API reference page in development |
 | Amazon.Lambda.AspNetCoreServer.Hosting | Running ASP.NET Core on Lambda |
+| Amazon.Lambda.RuntimeSupport, Microsoft.Extensions.Hosting | Running the daily telemetry job on Lambda |
 | AWS SDK for .NET (SSM) | Reading settings from Parameter Store |
 | AWS SDK for .NET (Cognito) | Deleting someone's sign-in with their account |
 | AWS SDK for .NET (CloudWatch Logs, Budgets) | Daily telemetry job |

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Sprout.Application;
 using Sprout.Application.Abstractions;
+using Sprout.IntegrationTests.Support;
 
 namespace Sprout.IntegrationTests;
 
@@ -11,8 +12,9 @@ public sealed class HandlerTests(SproutApi api)
         [typeof(ICommandHandler<>).Name, typeof(ICommandHandler<,>).Name, typeof(IQueryHandler<,>).Name, "IValidator`1"];
 
     [Fact]
-    public void Every_handler_and_validator_is_registered()
+    public async Task Every_handler_and_validator_is_registered()
     {
+        await using var job = await TelemetryJobHost.StartAsync(api);
         using var scope = api.Services.CreateScope();
         var services = typeof(ApplicationServices).Assembly.GetTypes()
             .Where(type => type is { IsAbstract: false, IsGenericTypeDefinition: false })
@@ -21,6 +23,6 @@ public sealed class HandlerTests(SproutApi api)
             .ToList();
 
         services.Count.ShouldBeGreaterThan(20);
-        services.ShouldAllBe(service => scope.ServiceProvider.GetService(service) != null);
+        services.ShouldAllBe(service => scope.ServiceProvider.GetService(service) != null || job.Handles(service));
     }
 }

@@ -56,6 +56,12 @@ export function PrivacyScreen() {
             are deleted after 30 days at most.
           </p>
           <p>
+            Once a day they are added up into totals, such as how many requests there were and how
+            long they took. The totals are kept, and do not say who did what. A short note of each
+            failed request is kept for 90 days: when it was, what kind of request, and the type of
+            error.
+          </p>
+          <p>
             Visits are counted, without recording whose they are. For this, a cookie holds the time
             you last did something in Sprout, and nothing else. It is deleted when you close your
             browser.

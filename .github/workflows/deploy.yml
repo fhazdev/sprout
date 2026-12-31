@@ -91,10 +91,12 @@ jobs:
           # Saved one at a time, because a failure inside an echo would be ignored.
           address=$(terraform output -raw address)
           api_function=$(terraform output -raw api_function_name)
+          telemetry_job_function=$(terraform output -raw telemetry_job_function_name)
           web_bucket=$(terraform output -raw web_bucket)
           echo "address=$address" >> "$GITHUB_OUTPUT"
           {
             echo "API_FUNCTION=$api_function"
+            echo "TELEMETRY_JOB_FUNCTION=$telemetry_job_function"
             echo "WEB_BUCKET=$web_bucket"
           } >> "$GITHUB_ENV"
 
@@ -114,6 +116,12 @@ jobs:
             --zip-file fileb://build/api/api.zip --query CodeSha256 --output text
           aws lambda wait function-updated-v2 --function-name "$API_FUNCTION"
           bash .github/scripts/check-database.sh "$API_FUNCTION"
+
+      - name: Update the telemetry job
+        run: |
+          aws lambda update-function-code --function-name "$TELEMETRY_JOB_FUNCTION" \
+            --zip-file fileb://build/api/telemetry-job.zip --query CodeSha256 --output text
+          aws lambda wait function-updated-v2 --function-name "$TELEMETRY_JOB_FUNCTION"
 
       # Files in assets/ have a new name whenever they change. Older ones stay, for pages that are already open.
       # config.json belongs to Terraform. See infra/web.tf.

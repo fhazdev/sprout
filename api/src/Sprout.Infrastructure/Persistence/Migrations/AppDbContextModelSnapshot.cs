@@ -320,6 +320,160 @@ namespace Sprout.Infrastructure.Persistence.Migrations
                     b.ToTable("todo_lists");
                 });
 
+            modelBuilder.Entity("Sprout.Domain.Telemetry.TelemetryDay", b =>
+                {
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date")
+                        .HasColumnName("day");
+
+                    b.Property<decimal?>("AwsSpend")
+                        .HasPrecision(12, 4)
+                        .HasColumnType("numeric(12,4)")
+                        .HasColumnName("aws_spend");
+
+                    b.Property<long?>("DatabaseBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("database_bytes");
+
+                    b.Property<long?>("NeonComputeSeconds")
+                        .HasColumnType("bigint")
+                        .HasColumnName("neon_compute_seconds");
+
+                    b.Property<long?>("NeonStorageBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("neon_storage_bytes");
+
+                    b.HasKey("Day")
+                        .HasName("pk_telemetry_days");
+
+                    b.ToTable("telemetry_days");
+                });
+
+            modelBuilder.Entity("Sprout.Domain.Telemetry.TelemetryError", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Endpoint")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("endpoint");
+
+                    b.Property<string>("Exception")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("exception");
+
+                    b.Property<string>("GatewayRequestId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("gateway_request_id");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<string>("TraceId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("trace_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_telemetry_errors");
+
+                    b.HasIndex("At")
+                        .HasDatabaseName("ix_telemetry_errors_at");
+
+                    b.ToTable("telemetry_errors");
+                });
+
+            modelBuilder.Entity("Sprout.Domain.Telemetry.TelemetryTotal", b =>
+                {
+                    b.Property<int>("Period")
+                        .HasColumnType("integer")
+                        .HasColumnName("period");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer")
+                        .HasColumnName("kind");
+
+                    b.Property<DateTimeOffset>("StartsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("starts_at");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Code")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("code");
+
+                    b.Property<int>("Count")
+                        .HasColumnType("integer")
+                        .HasColumnName("count");
+
+                    b.PrimitiveCollection<int[]>("Durations")
+                        .IsRequired()
+                        .HasColumnType("integer[]")
+                        .HasColumnName("durations");
+
+                    b.Property<double>("MaxMs")
+                        .HasColumnType("double precision")
+                        .HasColumnName("max_ms");
+
+                    b.Property<long>("MeasuredRows")
+                        .HasColumnType("bigint")
+                        .HasColumnName("measured_rows");
+
+                    b.Property<int>("Queries")
+                        .HasColumnType("integer")
+                        .HasColumnName("queries");
+
+                    b.Property<long>("Rows")
+                        .HasColumnType("bigint")
+                        .HasColumnName("rows");
+
+                    b.Property<long>("ScannedRows")
+                        .HasColumnType("bigint")
+                        .HasColumnName("scanned_rows");
+
+                    b.Property<double>("TotalMs")
+                        .HasColumnType("double precision")
+                        .HasColumnName("total_ms");
+
+                    b.HasKey("Period", "Kind", "StartsAt", "Name", "Status", "Code")
+                        .HasName("pk_telemetry_totals");
+
+                    b.ToTable("telemetry_totals");
+                });
+
             modelBuilder.Entity("Sprout.Domain.Users.ApprovedEmail", b =>
                 {
                     b.Property<Guid>("Id")

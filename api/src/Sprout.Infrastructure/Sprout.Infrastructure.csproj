@@ -7,6 +7,8 @@
   </ItemGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="AWSSDK.Budgets" />
+    <PackageReference Include="AWSSDK.CloudWatchLogs" />
     <PackageReference Include="AWSSDK.CognitoIdentityProvider" />
     <PackageReference Include="AWSSDK.SimpleSystemsManagement" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />

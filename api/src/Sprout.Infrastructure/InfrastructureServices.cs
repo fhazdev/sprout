@@ -10,7 +10,14 @@ namespace Sprout.Infrastructure;
 
 public static class InfrastructureServices
 {
-    public static IServiceCollection AddInfrastructure(this IServiceCollection services)
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services) =>
+        services.AddDatabase().AddCognitoSignIn();
+
+    /// <summary>What the daily telemetry job needs. It has no sign-in.</summary>
+    public static IServiceCollection AddTelemetryJobInfrastructure(this IServiceCollection services) =>
+        services.AddDatabase().AddTelemetrySources();
+
+    private static IServiceCollection AddDatabase(this IServiceCollection services)
     {
         services.AddOptions<TelemetryOptions>().BindConfiguration("Telemetry");
         services.AddScoped<QueryLog>();
@@ -25,8 +32,6 @@ public static class InfrastructureServices
                 .AddInterceptors(
                     provider.GetRequiredService<QueryLog>(), provider.GetRequiredService<ConnectionLog>());
         });
-        services.AddScoped<IAppDbContext>(provider => provider.GetRequiredService<AppDbContext>());
-
-        return services.AddCognitoSignIn();
+        return services.AddScoped<IAppDbContext>(provider => provider.GetRequiredService<AppDbContext>());
     }
 }

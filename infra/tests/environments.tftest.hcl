@@ -14,7 +14,10 @@ mock_provider "aws" {
     defaults = { arn = "arn:aws:iam::123456789012:role/test" }
   }
   mock_resource "aws_lambda_function" {
-    defaults = { invoke_arn = "arn:aws:apigateway:us-west-2:lambda:path/2015-03-31/functions/test/invocations" }
+    defaults = {
+      arn        = "arn:aws:lambda:us-west-2:123456789012:function:test"
+      invoke_arn = "arn:aws:apigateway:us-west-2:lambda:path/2015-03-31/functions/test/invocations"
+    }
   }
   mock_resource "aws_cloudwatch_log_group" {
     defaults = { arn = "arn:aws:logs:us-west-2:123456789012:log-group:test" }
@@ -88,8 +91,23 @@ run "dev" {
   }
 
   assert {
-    condition     = length(aws_cloudwatch_metric_alarm.server_errors) == 0
+    condition     = length(aws_cloudwatch_metric_alarm.server_errors) == 0 && length(aws_cloudwatch_metric_alarm.telemetry_job) == 0
     error_message = "Dev does not send alarms."
+  }
+
+  assert {
+    condition     = length(aws_scheduler_schedule.telemetry_job) == 0
+    error_message = "On dev, the telemetry job must only run when asked, because it wakes the database."
+  }
+
+  assert {
+    condition     = aws_lambda_function.telemetry_job.environment[0].variables["TelemetryJob__LogRetentionDays"] == "7"
+    error_message = "The telemetry job must know how long logs are kept, to fill in missing days."
+  }
+
+  assert {
+    condition     = aws_iam_role.telemetry_job.permissions_boundary == "arn:aws:iam::aws:policy/PowerUserAccess"
+    error_message = "Without this limit, deployments cannot manage the telemetry job's role."
   }
 
   assert {
@@ -124,8 +142,18 @@ run "prod" {
   }
 
   assert {
-    condition     = length(aws_cloudwatch_metric_alarm.server_errors) == 1
-    error_message = "Prod sends an alarm for server errors."
+    condition     = length(aws_cloudwatch_metric_alarm.server_errors) == 1 && length(aws_cloudwatch_metric_alarm.telemetry_job) == 1
+    error_message = "Prod sends an alarm for server errors, and if the telemetry job fails."
+  }
+
+  assert {
+    condition     = length(aws_scheduler_schedule.telemetry_job) == 1
+    error_message = "Prod runs the telemetry job every day."
+  }
+
+  assert {
+    condition     = aws_iam_role.telemetry_schedule[0].permissions_boundary == "arn:aws:iam::aws:policy/PowerUserAccess"
+    error_message = "Without this limit, deployments cannot manage the schedule's role."
   }
 
   assert {

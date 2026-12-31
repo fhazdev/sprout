@@ -41,10 +41,14 @@ jobs:
       # Pull requests build these too, to find problems before merging.
       - name: Build for Lambda
         run: |
-          dotnet publish src/Sprout.Api --configuration Release --runtime linux-arm64 --no-self-contained \
-            --output "$RUNNER_TEMP/api"
           mkdir ../build
-          cd "$RUNNER_TEMP/api" && zip --quiet --recurse-paths "$GITHUB_WORKSPACE/build/api.zip" .
+          publish() {
+            dotnet publish "src/$1" --configuration Release --runtime linux-arm64 --no-self-contained \
+              --output "$RUNNER_TEMP/$2"
+            (cd "$RUNNER_TEMP/$2" && zip --quiet --recurse-paths "$GITHUB_WORKSPACE/build/$2.zip" .)
+          }
+          publish Sprout.Api api
+          publish Sprout.TelemetryJob telemetry-job
       - name: Build the database migrations
         run: |
           dotnet tool restore

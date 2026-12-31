@@ -17,6 +17,10 @@ output "api_function_name" {
   value = aws_lambda_function.api.function_name
 }
 
+output "telemetry_job_function_name" {
+  value = aws_lambda_function.telemetry_job.function_name
+}
+
 output "web_bucket" {
   value = aws_s3_bucket.web.id
 }

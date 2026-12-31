@@ -55,12 +55,13 @@ api/
     Sprout.Api/
       Features/
         Items/AddItem.cs      one endpoint per use case
+    Sprout.TelemetryJob/      runs the CollectTelemetry command once a day
   tests/
     Sprout.UnitTests/
     Sprout.IntegrationTests/  API and handlers on real Postgres
 ```
 
-Dependencies point inwards: `Api -> Infrastructure -> Application -> Domain`. Endpoints stay in `Sprout.Api` so that Application never references ASP.NET Core. The folder names match, so a slice is easy to follow across the two projects.
+Dependencies point inwards: `Api -> Infrastructure -> Application -> Domain`. The telemetry job is a second program beside the API, with its own access to AWS. Endpoints stay in `Sprout.Api` so that Application never references ASP.NET Core. The folder names match, so a slice is easy to follow across the two projects.
 
 ### Commands and queries
 
@@ -268,10 +269,16 @@ flowchart LR
 ```
 
 - **Detail** stays in CloudWatch Logs for 30 days in prod and 7 in dev.
-- **Totals** are saved by a daily job in `telemetry_*` tables, by hour for 90 days and by day after that. The job also fills in any days it missed.
+- **Totals** are saved by a daily job in `telemetry_*` tables: by day for good, and also by hour for 90 days. Each day is saved in one go, and the job fills in any days it missed while their logs are still kept.
+- **Days and hours are in UTC.** The job runs at 09:00 UTC, and only adds up days that have ended.
+- **Errors:** the newest 100 server errors of each day are kept for 90 days, with their trace ID, endpoint and exception type. The rest is in the logs.
+- **Requests that never reached the API,** such as rejected sign-ins and rate-limited requests, come from API Gateway's log.
+- **App versions** are counted when an approved person opens the app. The public endpoints accept any version, so theirs are not counted.
+- **Reading logs is free,** because the job reads whole lines and does not use CloudWatch's own queries, which charge for the data they search.
+- **Usage figures** come from Neon's API and from the AWS budget for all costs. If one cannot be read, the totals are still saved, and then the job fails so that its alarm goes off.
 - **The page reads only Postgres,** so opening it costs nothing. Reports run up to yesterday, except database and table sizes, which are live.
-- **Percentiles** are worked out from duration ranges saved with each total, because daily percentiles cannot be combined.
-- **Daily, not hourly:** each run wakes Neon and uses its free compute hours. In dev, the job only runs on demand.
+- **Percentiles** are worked out from duration ranges saved with each total, because daily percentiles cannot be combined. The ranges are in `TelemetryTotal.cs`, and must not change once prod has totals.
+- **Daily, not hourly:** each run wakes Neon and uses its free compute hours. In dev, the job only runs on demand: see [setup/aws.md](setup/aws.md#9-run-the-telemetry-job-on-dev).
 
 ### Report page
 
@@ -356,7 +363,7 @@ Each milestone is delivered as one or more pull requests.
    The test is a bare Android app that only signs in through Cognito on dev, tried on a real phone.
    *Done when an approved Google account can load the sample lists from the dev API, and the choice between Cognito and the native picker is made.*
 4. **Web app:** ported screens, Google sign-in, "not approved" screen, privacy page, account deletion, visit tracking, daily telemetry job, report page and Playwright tests.
-   Delivered as six pull requests: sign-in and the ported screens, then editing items and renaming lists and types, then Playwright, then the privacy page, account deletion and visit tracking, then the telemetry job and report page, then prod.
+   Delivered as seven pull requests: sign-in and the ported screens, then editing items and renaming lists and types, then Playwright, then the privacy page, account deletion and visit tracking, then the daily telemetry job, then page load times, browser errors and the report page, then prod.
    *Done when every Playwright journey passes, prod is live at `sprout.franciscoherrera.me`, a test alert has reached your inbox, the report page shows real data, and a manual backup has been restored once as a test.*
 5. **Android app:** all screens, offline reading, Play internal testing.
    *Done when the app installs from the Play internal testing link.*
@@ -376,5 +383,5 @@ These need account access or payment, so they cannot be automated:
 - [x] Set up dev, including its Google OAuth client and DNS records: [setup/aws.md](setup/aws.md#2-choose-the-account)
 - [x] Let GitHub deploy to dev: [setup/aws.md](setup/aws.md#8-let-github-deploy)
 - [ ] Set up prod in the same way, in milestone 4
-- [ ] Create a Neon API key for usage figures: [setup/neon.md](setup/neon.md#8-create-an-api-key-for-usage-figures)
+- [ ] Create a Neon API key for usage figures, and save it for dev and prod: [setup/neon.md](setup/neon.md#8-create-an-api-key-for-usage-figures)
 - [ ] Confirm the alert emails from AWS. No alarm emails arrive until you accept the subscription

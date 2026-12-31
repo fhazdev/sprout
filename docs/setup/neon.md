@@ -117,13 +117,20 @@ The file contains real data, so never commit it. `.gitignore` blocks `*.dump` fi
 
 ## 8. Create an API key for usage figures
 
-Do this in milestone 4. The telemetry page uses the key to show compute hours and storage.
+The daily telemetry job uses the key to save compute hours and storage. Without it, the job skips those two figures.
 
 1. In the Neon Console, open the organization's **Settings**, then **API keys**.
 2. Click **Create new**, select **Project-scoped** and choose `sprout`. Don't use a personal or organization key, because those can reach every project.
 3. Save it in your password manager. It is shown only once.
+4. Copy the **Project ID** from the project's **Settings**, under **General**.
+5. Save both in AWS, once for dev and once for prod. Use the `Save-SproutSetting` function from [aws.md](aws.md#6-save-the-settings), one line at a time:
 
-The key cannot delete the project, but it can change what is inside it, so treat it like a database password.
+   ```powershell
+   Save-SproutSetting "telemetry/Neon/ProjectId"
+   Save-SproutSetting "telemetry/Neon/ApiKey"
+   ```
+
+The key cannot delete the project, but it can change what is inside it, so treat it like a database password. Only the telemetry job can read it.
 
 ## If the dev branch is deleted
 
