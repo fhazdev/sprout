@@ -8,8 +8,12 @@ import { configureSignIn } from '@/auth/cognito'
 import { PhoneFrame } from '@/components/layout/PhoneFrame'
 import { ErrorState } from '@/components/ui/States'
 import { loadConfig } from '@/config'
+import { recordBrowserErrors, recordLoadTime } from '@/lib/browserReports'
 import { countVisits } from '@/lib/visits'
 import './index.css'
+
+recordBrowserErrors()
+recordLoadTime()
 
 const element = document.getElementById('root')
 if (!element) throw new Error('index.html has no #root element.')

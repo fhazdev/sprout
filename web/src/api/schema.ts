@@ -87,6 +87,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/page-loads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record how long a page took to load, without saying for whom */
+        post: operations["RecordPageLoad"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/browser-errors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record an error in the web app, without its message or whose it is */
+        post: operations["RecordBrowserError"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Traffic, speed, errors and limits, for the app owner only */
+        get: operations["GetReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lists": {
         parameters: {
             query?: never;
@@ -347,6 +398,14 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AccessReport: {
+            /** Format: int32 */
+            notSignedIn: number;
+            /** Format: int32 */
+            notApproved: number;
+            /** Format: int32 */
+            rateLimited: number;
+        };
         AddCategoryRequest: {
             name: string;
         };
@@ -365,6 +424,11 @@ export interface components {
             tint: string;
             deep: string;
         };
+        ClientsReport: {
+            pageLoads: null | components["schemas"]["DurationReport"];
+            browserErrors: components["schemas"]["NamedCount"][];
+            androidVersions: components["schemas"]["NamedCount"][];
+        };
         CreateListRequest: {
             /** Format: uuid */
             listTypeId: string;
@@ -378,6 +442,40 @@ export interface components {
             name: string;
             blurb?: null | string;
         };
+        DatabaseReport: {
+            /** Format: int64 */
+            bytes: number;
+            days: components["schemas"]["DaySize"][];
+            largestTables: components["schemas"]["TableSize"][];
+            fullScans: components["schemas"]["NamedCount"][];
+            unusedIndexes: components["schemas"]["IndexSize"][];
+        };
+        DayErrors: {
+            /** Format: date */
+            day: string;
+            /** Format: int32 */
+            requests: number;
+            /** Format: int32 */
+            serverErrors: number;
+        };
+        DaySize: {
+            /** Format: date */
+            day: string;
+            /** Format: int64 */
+            bytes: number;
+        };
+        DurationReport: {
+            /** Format: int32 */
+            count: number;
+            /** Format: double */
+            p50: number;
+            /** Format: double */
+            p95: number;
+            /** Format: double */
+            p99: number;
+            /** Format: double */
+            maxMs: number;
+        };
         EditItemRequest: {
             text: string;
             /** Format: uuid */
@@ -385,8 +483,29 @@ export interface components {
             /** Format: date */
             dueOn: null | string;
         };
+        EndpointReport: {
+            name: string;
+            durations: components["schemas"]["DurationReport"];
+            /** Format: int32 */
+            serverErrors: number;
+            /** Format: double */
+            queriesPerRequest: number;
+        };
+        ErrorsReport: {
+            /** Format: int32 */
+            serverErrors: number;
+            days: components["schemas"]["DayErrors"][];
+            endpoints: components["schemas"]["EndpointReport"][];
+            recent: components["schemas"]["RecentError"][];
+        };
         HealthResponse: {
             status: string;
+        };
+        IndexSize: {
+            name: string;
+            table: string;
+            /** Format: int64 */
+            bytes: number;
         };
         InviteMemberRequest: {
             email: string;
@@ -404,6 +523,20 @@ export interface components {
             isCompleted: boolean;
             /** Format: int32 */
             position: number;
+        };
+        LimitsReport: {
+            /** Format: int64 */
+            neonComputeSeconds: null | number;
+            /** Format: int64 */
+            neonComputeSecondsLimit: number;
+            /** Format: int64 */
+            neonStorageBytes: null | number;
+            /** Format: int64 */
+            neonStorageBytesLimit: number;
+            /** Format: double */
+            awsSpend: null | number;
+            /** Format: double */
+            awsSpendAlert: number;
         };
         ListResponse: {
             /** Format: uuid */
@@ -466,6 +599,54 @@ export interface components {
         };
         /** @enum {unknown} */
         MoveDirection: "Up" | "Down";
+        NamedCount: {
+            name: string;
+            /** Format: int32 */
+            count: number;
+        };
+        NamedDurationReport: {
+            name: string;
+            durations: components["schemas"]["DurationReport"];
+        };
+        QueriesReport: {
+            /** Format: double */
+            perRequest: number;
+            byLongest: components["schemas"]["QueryReport"][];
+            byTotalTime: components["schemas"]["QueryReport"][];
+            byRowsScanned: components["schemas"]["QueryReport"][];
+        };
+        QueryReport: {
+            name: string;
+            /** Format: int32 */
+            count: number;
+            /** Format: int32 */
+            failures: number;
+            /** Format: double */
+            maxMs: number;
+            /** Format: double */
+            totalMs: number;
+            /** Format: double */
+            scannedPerRow: null | number;
+        };
+        RecentError: {
+            /** Format: date-time */
+            at: string;
+            endpoint: string;
+            /** Format: int32 */
+            status: number;
+            code: string;
+            exception: null | string;
+            traceId: null | string;
+            gatewayRequestId: null | string;
+        };
+        RecordBrowserErrorRequest: {
+            type: string;
+            place: string;
+        };
+        RecordPageLoadRequest: {
+            /** Format: double */
+            ms: number;
+        };
         RenameCategoryRequest: {
             name: string;
         };
@@ -474,6 +655,20 @@ export interface components {
         };
         RenameListTypeRequest: {
             name: string;
+        };
+        ReportResponse: {
+            /** Format: date */
+            from: null | string;
+            /** Format: date */
+            to: null | string;
+            traffic: components["schemas"]["TrafficReport"];
+            speed: components["schemas"]["SpeedReport"];
+            errors: components["schemas"]["ErrorsReport"];
+            queries: components["schemas"]["QueriesReport"];
+            database: components["schemas"]["DatabaseReport"];
+            access: components["schemas"]["AccessReport"];
+            clients: components["schemas"]["ClientsReport"];
+            limits: components["schemas"]["LimitsReport"];
         };
         SetHasQuantitiesRequest: {
             hasQuantities: boolean;
@@ -502,6 +697,35 @@ export interface components {
         };
         /** @enum {unknown} */
         SortMode: "Category" | "MyOrder" | "DueDate" | "Alphabetical";
+        SpeedReport: {
+            overall: null | components["schemas"]["DurationReport"];
+            slowest: components["schemas"]["EndpointReport"][];
+            coldStarts: components["schemas"]["NamedDurationReport"][];
+        };
+        TableSize: {
+            name: string;
+            /** Format: int64 */
+            bytes: number;
+        };
+        TrafficReport: {
+            /** Format: int32 */
+            requests: number;
+            visits: components["schemas"]["VisitsReport"];
+            topEndpoints: components["schemas"]["EndpointReport"][];
+        };
+        VisitCount: {
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: int32 */
+            count: number;
+        };
+        VisitsReport: {
+            hours: components["schemas"]["VisitCount"][];
+            days: components["schemas"]["VisitCount"][];
+            weeks: components["schemas"]["VisitCount"][];
+            months: components["schemas"]["VisitCount"][];
+            years: components["schemas"]["VisitCount"][];
+        };
     };
     responses: never;
     parameters: never;
@@ -604,6 +828,72 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    RecordPageLoad: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordPageLoadRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RecordBrowserError: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordBrowserErrorRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GetReport: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportResponse"];
+                };
             };
         };
     };

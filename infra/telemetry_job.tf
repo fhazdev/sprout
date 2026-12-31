@@ -2,7 +2,7 @@
 # docs/setup/aws.md says how.
 
 locals {
-  # Where the job's days begin and end. Changing it once prod has totals makes saved days overlap with new ones.
+  # Where the job's days, and those in the report, begin and end. Changing it once prod has totals makes saved days overlap with new ones.
   telemetry_time_zone = "America/Phoenix"
 }
 

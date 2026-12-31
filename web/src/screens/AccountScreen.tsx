@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { signOut } from '@/auth/cognito'
 import { useAccount } from '@/auth/useAccount'
 import { BackLink } from '@/components/layout/BackLink'
@@ -34,6 +35,15 @@ export function AccountScreen() {
           </span>
         </div>
 
+        {account.isAppOwner && (
+          <Link
+            to="/report"
+            className="flex min-h-[52px] items-center justify-between rounded-full bg-surface px-5 text-[15px] hover:bg-ink/7"
+          >
+            Report
+            <span aria-hidden>›</span>
+          </Link>
+        )}
         <Button variant="secondary" onClick={() => void signOut()}>
           Sign out
         </Button>

@@ -1,9 +1,11 @@
 using Sprout.Api.Features.Access;
+using Sprout.Api.Features.Browser;
 using Sprout.Api.Features.Health;
 using Sprout.Api.Features.Items;
 using Sprout.Api.Features.Lists;
 using Sprout.Api.Features.ListTypes;
 using Sprout.Api.Features.Members;
+using Sprout.Api.Features.Telemetry;
 using Sprout.Api.Features.Visits;
 
 namespace Sprout.Api.Features;
@@ -18,6 +20,9 @@ internal static class FeatureEndpoints
         api.MapSignIn();
         api.MapDeleteAccount();
         api.MapRecordVisit();
+        api.MapRecordPageLoad();
+        api.MapRecordBrowserError();
+        api.MapGetReport();
 
         var lists = api.MapGroup("/lists").WithTags("Lists");
         lists.MapGetLists();

@@ -80,6 +80,37 @@ public sealed class TelemetryTotal
         }
     }
 
+    /// <summary>
+    /// Estimates how long the given shares of everything in the totals took at most, such as 0.95 for the 95th
+    /// percentile. Each is right to within its range of durations.
+    /// </summary>
+    /// <param name="totals">At least one.</param>
+    public static double[] Percentiles(IReadOnlyCollection<TelemetryTotal> totals, double[] shares)
+    {
+        var durations = Enumerable.Range(0, _limits.Length + 1)
+            .Select(range => totals.Sum(total => total.Durations[range]))
+            .ToArray();
+        var maxMs = totals.Max(total => total.MaxMs);
+        return Array.ConvertAll(shares, Estimate);
+
+        double Estimate(double share)
+        {
+            var rank = share * durations.Sum();
+            var before = 0;
+            var range = 0;
+            while (before + durations[range] < rank)
+            {
+                before += durations[range];
+                range++;
+            }
+
+            // Assumes that the durations in a range are spread evenly.
+            var from = range == 0 ? 0 : _limits[range - 1];
+            var to = range == _limits.Length ? maxMs : Math.Min(_limits[range], maxMs);
+            return from + ((to - from) * (rank - before) / durations[range]);
+        }
+    }
+
     /// <summary>Names come from log lines. One that is too long must not stop the rest from being saved.</summary>
     internal static string Shorten(string text, int length) => text.Length <= length ? text : text[..length];
 }

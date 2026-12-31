@@ -38,6 +38,14 @@ it('shows who is signed in, and signs out', async () => {
   expect(signOut).toHaveBeenCalledOnce()
 })
 
+it.each([true, false])('links to the report only for the app owner (%s)', async (isAppOwner) => {
+  serve({ 'POST /sign-in': { ...account, isAppOwner } })
+  renderAt('/account', <AccountScreen />)
+  await screen.findByText('Maya Kern')
+
+  expect(screen.queryAllByRole('link', { name: 'Report' })).toHaveLength(isAppOwner ? 1 : 0)
+})
+
 it.each([
   ['no lists', [ninas], 'Your account, your lists and your types go for good.'],
   ['a list of their own', [alone, ninas], 'Your account, your types and your 1 list go for good.'],

@@ -37,6 +37,8 @@ public static class InfrastructureServices
                     provider.GetRequiredService<QueryLog>(),
                     provider.GetRequiredService<ConnectionLog>());
         });
-        return services.AddScoped<IAppDbContext>(provider => provider.GetRequiredService<AppDbContext>());
+        return services
+            .AddScoped<IAppDbContext>(provider => provider.GetRequiredService<AppDbContext>())
+            .AddScoped<IDatabaseStats, DatabaseStats>();
     }
 }

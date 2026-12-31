@@ -14,6 +14,7 @@ import { ListTypesScreen } from '@/screens/ListTypesScreen'
 import { NewListScreen } from '@/screens/NewListScreen'
 import { NotApprovedScreen } from '@/screens/NotApprovedScreen'
 import { PrivacyScreen } from '@/screens/PrivacyScreen'
+import { ReportScreen } from '@/screens/ReportScreen'
 import { SharedWithScreen } from '@/screens/SharedWithScreen'
 import { SignInScreen, type SignInState } from '@/screens/SignInScreen'
 import { TodayScreen } from '@/screens/TodayScreen'
@@ -72,6 +73,7 @@ export function App() {
           </Route>
 
           <Route path="/account" element={<AccountScreen />} />
+          <Route path="/report" element={<ReportScreen />} />
           <Route path="/lists/new" element={<NewListScreen />} />
           <Route path="/lists/:listId" element={<ListDetailScreen />} />
           <Route path="/lists/:listId/members" element={<SharedWithScreen />} />

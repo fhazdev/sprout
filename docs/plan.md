@@ -217,7 +217,7 @@ Journeys covered end to end:
 3. Invite someone, who then sees the shared list.
 4. See the "not approved" screen when the account is not on the allowlist.
 5. Delete an account, and need a new invitation to come back.
-6. Open the report page as the app owner, and be refused as anyone else. This test arrives with the page.
+6. Open the report page as the app owner, and be refused as anyone else.
 
 ## Telemetry
 
@@ -237,7 +237,10 @@ Every operation is logged, and the app owner gets a report page in the web app. 
 - **Query names:** come from the slice, such as `GetList.Items`. A test fails if a query has no name.
 - **Rows scanned:** Postgres only reports this through `EXPLAIN ANALYZE`, which runs the query again. Every read is measured locally and in tests. In dev and prod, only reads slower than 200 ms and a 5% sample are measured. Writes are never run twice, so they only report rows changed. Time spent measuring is left out of the logged times.
 - **App version:** the web and Android apps send it with every request, as `X-Sprout-Client: web/1.4.0` or `android/1.4.0`.
-- **Visits:** one per browser session, and a new one after 30 minutes idle. A session cookie holds only the time of last activity. Signed-out visitors count too, so this endpoint is public, and API Gateway allows one visit a second for everyone together, with bursts of 5. It does not use the database.
+- **Visits:** one per browser session, and a new one after 30 minutes idle. A session cookie holds only the time of last activity. Signed-out visitors count too, so this endpoint is public. It does not use the database.
+- **Page loads:** the web app sends how long each one took, unless the page was in the background.
+- **Browser errors:** the web app sends the type of an error that nothing caught, and its place in Sprout's own files, such as `index-B1x2.js:12:345`. It never sends the message, which can repeat what someone typed. Errors from browser extensions are left out, and each page sends 5 at most.
+- **Public endpoints:** anyone can send visits, page loads and browser errors, so API Gateway allows one of each a second for everyone together, with bursts of 5. The API refuses times over 10 minutes and anything that is not a place in a script, and counts unknown types of error together as `Other`. The figures can still be inflated by someone who tries.
 - **Privacy:** item text, emails, tokens, IP addresses and query values are never logged. The privacy page explains what is recorded, so update it whenever that changes.
 
 ### Log lines
@@ -251,6 +254,8 @@ The API writes one JSON object per line. The daily job tells them apart by their
 | Database query | `Query`, `Rows`, `Ms`, and when measured `Scanned`, `Indexes` and `FullScans`. A failed one has `Error` in place of `Rows` |
 | Read that could not be measured | `MeasuredQuery`, `MeasureError`. The query itself worked, and has its own line |
 | Unexpected error | `Exception`, with the types and stack traces but not the messages, which can hold private text |
+| Page load | `PageLoadMs` |
+| Browser error | `BrowserError` (its type) and `Place` |
 | Slow connection | `ConnectMs`, when connecting takes 100 ms or more. It usually means that Neon was asleep |
 
 A visit is the request line for `POST /api/v1/visits`.
@@ -282,7 +287,7 @@ flowchart LR
 
 ### Report page
 
-Only the app owner can open it, and the API enforces this.
+Only the app owner can open it, at `/report`, and the API enforces this. It covers the last 7, 30 or 90 days that the daily job has added up. Visits have their own chart, which can go back further.
 
 | Section | Reports |
 |---|---|
@@ -296,6 +301,8 @@ Only the app owner can open it, and the API enforces this.
 | Limits | Neon compute hours and storage. AWS spend this month in the prod account |
 
 Neon clears Postgres statistics whenever it sleeps, so the index reports use the query plans from the measured reads. Treat an unused index as a hint, not proof.
+
+The free limits that it compares usage with are in `GetReportHandler.cs`.
 
 ### Email alerts
 

@@ -5,6 +5,7 @@ using Sprout.Api.Errors;
 using Sprout.Api.Features;
 using Sprout.Api.Telemetry;
 using Sprout.Application;
+using Sprout.Application.Features.Telemetry;
 using Sprout.Infrastructure;
 using Sprout.Infrastructure.Settings;
 
@@ -12,6 +13,9 @@ var builder = WebApplication.CreateBuilder(args);
 
 await builder.Configuration.AddParameterStoreAsync();
 builder.AddLogging();
+
+// The report needs to know where the job's days begin.
+builder.Services.AddOptions<TelemetryJobOptions>().BindConfiguration("TelemetryJob");
 builder.Services
     .AddApplication()
     .AddInfrastructure()

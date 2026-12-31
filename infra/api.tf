@@ -79,6 +79,7 @@ resource "aws_lambda_function" "api" {
         ParameterStore__Path                       = "${local.parameter_path}/api"
         Authentication__Schemes__Bearer__Authority = local.token_issuer
         SignIn__UserPoolId                         = aws_cognito_user_pool.main.id
+        TelemetryJob__TimeZone                     = local.telemetry_time_zone
       },
       {
         for index, client_id in local.client_ids :

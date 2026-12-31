@@ -94,6 +94,86 @@
         }
       }
     },
+    "/api/v1/page-loads": {
+      "post": {
+        "tags": [
+          "Browser"
+        ],
+        "summary": "Record how long a page took to load, without saying for whom",
+        "operationId": "RecordPageLoad",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordPageLoadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/browser-errors": {
+      "post": {
+        "tags": [
+          "Browser"
+        ],
+        "summary": "Record an error in the web app, without its message or whose it is",
+        "operationId": "RecordBrowserError",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordBrowserErrorRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/report": {
+      "get": {
+        "tags": [
+          "Telemetry"
+        ],
+        "summary": "Traffic, speed, errors and limits, for the app owner only",
+        "operationId": "GetReport",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 30
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/lists": {
       "get": {
         "tags": [
@@ -929,6 +1009,28 @@
   },
   "components": {
     "schemas": {
+      "AccessReport": {
+        "required": [
+          "notSignedIn",
+          "notApproved",
+          "rateLimited"
+        ],
+        "type": "object",
+        "properties": {
+          "notSignedIn": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "notApproved": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rateLimited": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "AddCategoryRequest": {
         "required": [
           "name"
@@ -993,6 +1095,38 @@
           }
         }
       },
+      "ClientsReport": {
+        "required": [
+          "pageLoads",
+          "browserErrors",
+          "androidVersions"
+        ],
+        "type": "object",
+        "properties": {
+          "pageLoads": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DurationReport"
+              }
+            ]
+          },
+          "browserErrors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NamedCount"
+            }
+          },
+          "androidVersions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NamedCount"
+            }
+          }
+        }
+      },
       "CreateListRequest": {
         "required": [
           "listTypeId"
@@ -1040,6 +1174,117 @@
           }
         }
       },
+      "DatabaseReport": {
+        "required": [
+          "bytes",
+          "days",
+          "largestTables",
+          "fullScans",
+          "unusedIndexes"
+        ],
+        "type": "object",
+        "properties": {
+          "bytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DaySize"
+            }
+          },
+          "largestTables": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TableSize"
+            }
+          },
+          "fullScans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NamedCount"
+            }
+          },
+          "unusedIndexes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IndexSize"
+            }
+          }
+        }
+      },
+      "DayErrors": {
+        "required": [
+          "day",
+          "requests",
+          "serverErrors"
+        ],
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "requests": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "serverErrors": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "DaySize": {
+        "required": [
+          "day",
+          "bytes"
+        ],
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "bytes": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "DurationReport": {
+        "required": [
+          "count",
+          "p50",
+          "p95",
+          "p99",
+          "maxMs"
+        ],
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "p50": {
+            "type": "number",
+            "format": "double"
+          },
+          "p95": {
+            "type": "number",
+            "format": "double"
+          },
+          "p99": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxMs": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "EditItemRequest": {
         "required": [
           "text",
@@ -1067,6 +1312,64 @@
           }
         }
       },
+      "EndpointReport": {
+        "required": [
+          "name",
+          "durations",
+          "serverErrors",
+          "queriesPerRequest"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "durations": {
+            "$ref": "#/components/schemas/DurationReport"
+          },
+          "serverErrors": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "queriesPerRequest": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "ErrorsReport": {
+        "required": [
+          "serverErrors",
+          "days",
+          "endpoints",
+          "recent"
+        ],
+        "type": "object",
+        "properties": {
+          "serverErrors": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DayErrors"
+            }
+          },
+          "endpoints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EndpointReport"
+            }
+          },
+          "recent": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecentError"
+            }
+          }
+        }
+      },
       "HealthResponse": {
         "required": [
           "status"
@@ -1075,6 +1378,26 @@
         "properties": {
           "status": {
             "type": "string"
+          }
+        }
+      },
+      "IndexSize": {
+        "required": [
+          "name",
+          "table",
+          "bytes"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "table": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -1132,6 +1455,52 @@
           "position": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "LimitsReport": {
+        "required": [
+          "neonComputeSeconds",
+          "neonComputeSecondsLimit",
+          "neonStorageBytes",
+          "neonStorageBytesLimit",
+          "awsSpend",
+          "awsSpendAlert"
+        ],
+        "type": "object",
+        "properties": {
+          "neonComputeSeconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "neonComputeSecondsLimit": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "neonStorageBytes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "neonStorageBytesLimit": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "awsSpend": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "awsSpendAlert": {
+            "type": "number",
+            "format": "double"
           }
         }
       },
@@ -1362,6 +1731,182 @@
           "Down"
         ]
       },
+      "NamedCount": {
+        "required": [
+          "name",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "NamedDurationReport": {
+        "required": [
+          "name",
+          "durations"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "durations": {
+            "$ref": "#/components/schemas/DurationReport"
+          }
+        }
+      },
+      "QueriesReport": {
+        "required": [
+          "perRequest",
+          "byLongest",
+          "byTotalTime",
+          "byRowsScanned"
+        ],
+        "type": "object",
+        "properties": {
+          "perRequest": {
+            "type": "number",
+            "format": "double"
+          },
+          "byLongest": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QueryReport"
+            }
+          },
+          "byTotalTime": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QueryReport"
+            }
+          },
+          "byRowsScanned": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QueryReport"
+            }
+          }
+        }
+      },
+      "QueryReport": {
+        "required": [
+          "name",
+          "count",
+          "failures",
+          "maxMs",
+          "totalMs",
+          "scannedPerRow"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "failures": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxMs": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalMs": {
+            "type": "number",
+            "format": "double"
+          },
+          "scannedPerRow": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "RecentError": {
+        "required": [
+          "at",
+          "endpoint",
+          "status",
+          "code",
+          "exception",
+          "traceId",
+          "gatewayRequestId"
+        ],
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endpoint": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "exception": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "traceId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "gatewayRequestId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "RecordBrowserErrorRequest": {
+        "required": [
+          "type",
+          "place"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "place": {
+            "type": "string"
+          }
+        }
+      },
+      "RecordPageLoadRequest": {
+        "required": [
+          "ms"
+        ],
+        "type": "object",
+        "properties": {
+          "ms": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "RenameCategoryRequest": {
         "required": [
           "name"
@@ -1392,6 +1937,61 @@
         "properties": {
           "name": {
             "type": "string"
+          }
+        }
+      },
+      "ReportResponse": {
+        "required": [
+          "from",
+          "to",
+          "traffic",
+          "speed",
+          "errors",
+          "queries",
+          "database",
+          "access",
+          "clients",
+          "limits"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "to": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "traffic": {
+            "$ref": "#/components/schemas/TrafficReport"
+          },
+          "speed": {
+            "$ref": "#/components/schemas/SpeedReport"
+          },
+          "errors": {
+            "$ref": "#/components/schemas/ErrorsReport"
+          },
+          "queries": {
+            "$ref": "#/components/schemas/QueriesReport"
+          },
+          "database": {
+            "$ref": "#/components/schemas/DatabaseReport"
+          },
+          "access": {
+            "$ref": "#/components/schemas/AccessReport"
+          },
+          "clients": {
+            "$ref": "#/components/schemas/ClientsReport"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/LimitsReport"
           }
         }
       },
@@ -1490,6 +2090,136 @@
           "DueDate",
           "Alphabetical"
         ]
+      },
+      "SpeedReport": {
+        "required": [
+          "overall",
+          "slowest",
+          "coldStarts"
+        ],
+        "type": "object",
+        "properties": {
+          "overall": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DurationReport"
+              }
+            ]
+          },
+          "slowest": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EndpointReport"
+            }
+          },
+          "coldStarts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NamedDurationReport"
+            }
+          }
+        }
+      },
+      "TableSize": {
+        "required": [
+          "name",
+          "bytes"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "TrafficReport": {
+        "required": [
+          "requests",
+          "visits",
+          "topEndpoints"
+        ],
+        "type": "object",
+        "properties": {
+          "requests": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "visits": {
+            "$ref": "#/components/schemas/VisitsReport"
+          },
+          "topEndpoints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EndpointReport"
+            }
+          }
+        }
+      },
+      "VisitCount": {
+        "required": [
+          "startsAt",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "VisitsReport": {
+        "required": [
+          "hours",
+          "days",
+          "weeks",
+          "months",
+          "years"
+        ],
+        "type": "object",
+        "properties": {
+          "hours": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VisitCount"
+            }
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VisitCount"
+            }
+          },
+          "weeks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VisitCount"
+            }
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VisitCount"
+            }
+          },
+          "years": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VisitCount"
+            }
+          }
+        }
       }
     }
   },
@@ -1502,6 +2232,12 @@
     },
     {
       "name": "Visits"
+    },
+    {
+      "name": "Browser"
+    },
+    {
+      "name": "Telemetry"
     },
     {
       "name": "Lists"

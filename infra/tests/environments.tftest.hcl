@@ -54,13 +54,18 @@ run "dev" {
   }
 
   assert {
-    condition     = [for route in aws_apigatewayv2_route.main : route.route_key if route.authorization_type != "JWT"] == ["GET /api/v1/health", "POST /api/v1/visits"]
-    error_message = "Only the health check and visits may be open to people who have not signed in."
+    condition     = [for route in aws_apigatewayv2_route.main : route.route_key if route.authorization_type != "JWT"] == ["GET /api/v1/health", "POST /api/v1/browser-errors", "POST /api/v1/page-loads", "POST /api/v1/visits"]
+    error_message = "Only the health check and what the web app records may be open to people who have not signed in."
   }
 
   assert {
-    condition     = [for route in aws_apigatewayv2_stage.main.route_settings : "${route.route_key} ${route.throttling_rate_limit}"] == ["POST /api/v1/visits 1"]
-    error_message = "Anyone can record a visit, so it needs a tight limit."
+    condition     = toset([for route in aws_apigatewayv2_stage.main.route_settings : "${route.route_key} ${route.throttling_rate_limit}"]) == toset(["POST /api/v1/browser-errors 1", "POST /api/v1/page-loads 1", "POST /api/v1/visits 1"])
+    error_message = "Anyone can call these, so each needs a tight limit."
+  }
+
+  assert {
+    condition     = aws_lambda_function.api.environment[0].variables["TelemetryJob__TimeZone"] == aws_lambda_function.telemetry_job.environment[0].variables["TelemetryJob__TimeZone"]
+    error_message = "The report must use the same days as the job that added them up."
   }
 
   assert {

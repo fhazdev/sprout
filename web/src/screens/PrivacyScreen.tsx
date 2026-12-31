@@ -66,6 +66,11 @@ export function PrivacyScreen() {
             you last did something in Sprout, and nothing else. It is deleted when you close your
             browser.
           </p>
+          <p>
+            When Sprout loads, the time it took is recorded. If something in it breaks, so are the
+            type of error and the place in Sprout's own code. Neither says who you are or what was
+            on your screen.
+          </p>
           <p>Your browser also keeps you signed in, until you sign out or 30 days have passed.</p>
         </Section>
 
