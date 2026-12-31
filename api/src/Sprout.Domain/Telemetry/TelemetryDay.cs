@@ -1,6 +1,6 @@
 namespace Sprout.Domain.Telemetry;
 
-/// <summary>A day, in UTC, whose logs have been added up, and how much of the free limits was used by then.</summary>
+/// <summary>A day, in the job's time zone, whose logs have been added up, and how much of the free limits was used by then.</summary>
 public sealed class TelemetryDay
 {
     private TelemetryDay() { }

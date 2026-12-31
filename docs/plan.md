@@ -270,7 +270,7 @@ flowchart LR
 
 - **Detail** stays in CloudWatch Logs for 30 days in prod and 7 in dev.
 - **Totals** are saved by a daily job in `telemetry_*` tables: by day for good, and also by hour for 90 days. Each day is saved in one go, and the job fills in any days it missed while their logs are still kept.
-- **Days and hours are in UTC.** The job runs at 09:00 UTC, and only adds up days that have ended.
+- **Days are in the app owner's time zone,** `America/Phoenix`. The job runs at 02:00 there, and only adds up days that have ended. Don't change the time zone once prod has totals, because the saved days would overlap with new ones. AWS and Neon start their own months in UTC.
 - **Errors:** the newest 100 server errors of each day are kept for 90 days, with their trace ID, endpoint and exception type. The rest is in the logs.
 - **Requests that never reached the API,** such as rejected sign-ins and rate-limited requests, come from API Gateway's log.
 - **App versions** are counted when an approved person opens the app. The public endpoints accept any version, so theirs are not counted.

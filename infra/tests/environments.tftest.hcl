@@ -152,6 +152,11 @@ run "prod" {
   }
 
   assert {
+    condition     = aws_scheduler_schedule.telemetry_job[0].schedule_expression_timezone == aws_lambda_function.telemetry_job.environment[0].variables["TelemetryJob__TimeZone"]
+    error_message = "The telemetry job must run soon after its own day ends."
+  }
+
+  assert {
     condition     = aws_iam_role.telemetry_schedule[0].permissions_boundary == "arn:aws:iam::aws:policy/PowerUserAccess"
     error_message = "Without this limit, deployments cannot manage the schedule's role."
   }

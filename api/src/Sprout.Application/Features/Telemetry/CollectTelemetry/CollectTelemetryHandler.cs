@@ -16,9 +16,11 @@ internal sealed class CollectTelemetryHandler(
     /// <summary>How long totals by hour, and errors, are kept. Totals by day are kept for good.</summary>
     private const int DetailDays = 90;
 
+    private readonly TimeZoneInfo _timeZone = TimeZoneInfo.FindSystemTimeZoneById(options.Value.TimeZone);
+
     public async Task Handle(CollectTelemetryCommand command, CancellationToken ct = default)
     {
-        var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), _timeZone).DateTime);
 
         // CloudWatch has already deleted part of the day before this one.
         var first = today.AddDays(1 - options.Value.LogRetentionDays);
@@ -41,7 +43,7 @@ internal sealed class CollectTelemetryHandler(
     private async Task CollectAsync(DateOnly day, CancellationToken ct)
     {
         var (from, to) = (StartOf(day), StartOf(day.AddDays(1)));
-        var report = new DayReport();
+        var report = new DayReport(from);
         await foreach (var line in logs.ReadAsync(LogSource.Api, from, to, ct))
         {
             report.AddApiLine(line);
@@ -106,5 +108,6 @@ internal sealed class CollectTelemetryHandler(
         }
     }
 
-    private static DateTimeOffset StartOf(DateOnly day) => new(day.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+    private DateTimeOffset StartOf(DateOnly day) =>
+        new(TimeZoneInfo.ConvertTimeToUtc(day.ToDateTime(TimeOnly.MinValue), _timeZone), TimeSpan.Zero);
 }

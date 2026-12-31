@@ -92,6 +92,30 @@ public sealed class CollectTelemetryTests(SproutApi api) : IAsyncLifetime
         (days[1].Durations[0], days[1].Durations[1], days[1].Durations[^1], days[1].Durations.Sum()).ShouldBe((1, 1, 1, 3));
     }
 
+    [Theory]
+    [InlineData("America/Phoenix", "2027-03-14T07:00", "2027-03-15T07:00")]
+    [InlineData("America/New_York", "2027-03-14T05:00", "2027-03-15T04:00")] // The clocks change, so it has 23 hours.
+    public async Task Days_begin_at_midnight_in_the_jobs_time_zone(string timeZone, string start, string end)
+    {
+        _job.Configuration["TelemetryJob:TimeZone"] = timeZone;
+        _job.CloudWatch.AddApi(start, Visit());
+        _job.CloudWatch.AddApi(At(end).AddMilliseconds(-1).ToString("O"), Visit());
+        _job.CloudWatch.AddApi(end, Visit());
+
+        // The day is not over yet, although it is in UTC.
+        _job.Clock.Now = At(end).AddMinutes(-1);
+        await _job.RunAsync();
+        (await DaysAsync())[^1].ShouldBe("2027-03-13");
+
+        _job.Clock.Now = At(end);
+        await _job.RunAsync();
+
+        (await DaysAsync())[^1].ShouldBe("2027-03-14");
+        (await TotalsAsync()).Select(total => (total.StartsAt, total.Count)).ShouldBe([(At(start), 2)]);
+        (await TotalsAsync(TelemetryPeriod.Hour)).Select(total => (total.StartsAt, total.Count))
+            .ShouldBe([(At(start), 1), (At(end).AddHours(-1), 1)]);
+    }
+
     [Fact]
     public async Task Queries_that_were_not_measured_are_left_out_of_the_rows_to_compare()
     {

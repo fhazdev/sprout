@@ -1,6 +1,6 @@
 namespace Sprout.Domain.Telemetry;
 
-/// <summary>How often something happened in one hour or one day, and how long it took. Times are in UTC.</summary>
+/// <summary>How often something happened in one hour or one day, and how long it took.</summary>
 public sealed class TelemetryTotal
 {
     public const int MaxNameLength = 200;
@@ -17,6 +17,7 @@ public sealed class TelemetryTotal
 
     public TelemetryPeriod Period { get; private set; }
 
+    /// <summary>When the hour or day began. Days begin at midnight in the job's time zone.</summary>
     public DateTimeOffset StartsAt { get; private set; }
 
     public TelemetryKind Kind { get; private set; }
@@ -51,19 +52,17 @@ public sealed class TelemetryTotal
     public long ScannedRows { get; private set; }
 
     public static TelemetryTotal Create(
-        TelemetryPeriod period, DateTimeOffset at, TelemetryKind kind, string name, int status = 0, string code = "")
-    {
-        var time = at.UtcDateTime;
-        return new()
+        TelemetryPeriod period, DateTimeOffset startsAt, TelemetryKind kind, string name, int status = 0,
+        string code = "") =>
+        new()
         {
             Period = period,
-            StartsAt = new DateTimeOffset(time.Date, TimeSpan.Zero).AddHours(period == TelemetryPeriod.Hour ? time.Hour : 0),
+            StartsAt = startsAt,
             Kind = kind,
             Name = Shorten(name, MaxNameLength),
             Status = status,
             Code = Shorten(code, MaxCodeLength),
         };
-    }
 
     public void Add(double ms = 0, int queries = 0, long rows = 0, long? scanned = null)
     {

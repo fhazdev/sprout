@@ -1,6 +1,11 @@
 # Adds up the API's logs once a day. See docs/plan.md, under "Telemetry". In dev it only runs when asked:
 # docs/setup/aws.md says how.
 
+locals {
+  # Where the job's days begin and end. Changing it once prod has totals makes saved days overlap with new ones.
+  telemetry_time_zone = "America/Phoenix"
+}
+
 resource "aws_cloudwatch_log_group" "telemetry_job" {
   name              = "/aws/lambda/${local.name}-telemetry-job"
   retention_in_days = local.log_retention_days
@@ -65,6 +70,7 @@ resource "aws_lambda_function" "telemetry_job" {
       TelemetryJob__ApiLogGroup      = aws_cloudwatch_log_group.api.name
       TelemetryJob__GatewayLogGroup  = aws_cloudwatch_log_group.gateway.name
       TelemetryJob__LogRetentionDays = local.log_retention_days
+      TelemetryJob__TimeZone         = local.telemetry_time_zone
       TelemetryJob__AccountId        = data.aws_caller_identity.current.account_id
       TelemetryJob__Budget           = aws_budgets_budget.main["total"].name
     }
@@ -129,12 +135,13 @@ resource "aws_iam_role_policy" "telemetry_schedule" {
   policy = data.aws_iam_policy_document.telemetry_schedule.json
 }
 
-# Days are in UTC. This is a few hours after one ends, and at night in the United States.
+# Two hours after a day ends, so that its last log lines have arrived.
 resource "aws_scheduler_schedule" "telemetry_job" {
   count = local.is_prod ? 1 : 0
 
-  name                = "${local.name}-telemetry-job"
-  schedule_expression = "cron(0 9 * * ? *)"
+  name                         = "${local.name}-telemetry-job"
+  schedule_expression          = "cron(0 2 * * ? *)"
+  schedule_expression_timezone = local.telemetry_time_zone
 
   flexible_time_window {
     mode = "OFF"

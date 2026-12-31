@@ -5,8 +5,8 @@ using Sprout.Domain.Telemetry;
 
 namespace Sprout.Application.Features.Telemetry.CollectTelemetry;
 
-/// <summary>Adds up one day of log lines. The lines are listed in docs/plan.md, under "Telemetry".</summary>
-internal sealed partial class DayReport
+/// <summary>Adds up the log lines of the day that starts at <paramref name="startsAt" />. The lines are listed in docs/plan.md, under "Telemetry".</summary>
+internal sealed partial class DayReport(DateTimeOffset startsAt)
 {
     /// <summary>A day with more has one cause, and the newest are enough to find it.</summary>
     private const int MaxErrors = 100;
@@ -160,7 +160,8 @@ internal sealed partial class DayReport
         foreach (var period in (TelemetryPeriod[])[TelemetryPeriod.Hour, TelemetryPeriod.Day])
         {
             // Creating it first shortens its name, which could make two names the same.
-            var total = TelemetryTotal.Create(period, at, kind, name, status, code);
+            var starts = period == TelemetryPeriod.Day ? startsAt : startsAt.AddHours(Math.Floor((at - startsAt).TotalHours));
+            var total = TelemetryTotal.Create(period, starts, kind, name, status, code);
             var key = (period, total.StartsAt, kind, total.Name, status, total.Code);
             if (!_totals.TryAdd(key, total))
             {
