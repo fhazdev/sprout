@@ -271,7 +271,7 @@ public sealed partial class AccessTests(SproutApi api)
     private static bool IsNewAccount(DbContext db, Person person) =>
         db.ChangeTracker.Entries<User>().Any(user => user.State == EntityState.Added && user.Entity.Email == person.Email);
 
-    /// <summary>Every endpoint except health and visits, with made-up ids. A new endpoint is covered without being added here.</summary>
+    /// <summary>Every endpoint except health and what the web app records, with made-up ids. A new endpoint is covered without being added here.</summary>
     private List<(HttpMethod Method, string Path)> Endpoints()
     {
         var endpoints = api.Services.GetRequiredService<EndpointDataSource>().Endpoints
@@ -279,7 +279,7 @@ public sealed partial class AccessTests(SproutApi api)
             .Select(endpoint => (
                 HttpMethod.Parse(endpoint.Metadata.GetRequiredMetadata<HttpMethodMetadata>().HttpMethods.Single()),
                 Path: RouteId().Replace(endpoint.RoutePattern.RawText!, Guid.NewGuid().ToString())["/api/v1/".Length..]))
-            .Where(endpoint => endpoint.Path is not ("health" or "health/database" or "visits"))
+            .Where(endpoint => endpoint.Path is not ("health" or "health/database" or "visits" or "page-loads" or "browser-errors"))
             .ToList();
         endpoints.Count.ShouldBeGreaterThan(20);
         return endpoints;

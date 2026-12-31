@@ -1,4 +1,10 @@
-import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  type QueryClient,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { signOut } from '@/auth/cognito'
 import { api } from './client'
 import type {
@@ -17,6 +23,7 @@ import type {
   MoveDirection,
   RenameListRequest,
   RenameListTypeRequest,
+  Report,
   SetHasQuantitiesRequest,
   SetItemCompletedRequest,
   SetItemQuantityRequest,
@@ -30,6 +37,7 @@ export const keys = {
   lists: ['lists'] as const,
   list: (listId: string) => ['lists', listId] as const,
   types: ['list-types'] as const,
+  report: (days: number) => ['report', days] as const,
 }
 
 // Reading
@@ -52,6 +60,17 @@ export function useListTypes() {
   return useQuery({
     queryKey: keys.types,
     queryFn: ({ signal }) => api.get<ListType[]>('/list-types', signal),
+  })
+}
+
+/** Only the app owner gets an answer. What is on screen stays there while another number of days loads. */
+export function useReport(days: number) {
+  return useQuery({
+    queryKey: keys.report(days),
+    queryFn: ({ signal }) => api.get<Report>(`/report?days=${days}`, signal),
+    placeholderData: keepPreviousData,
+    // Only sizes change during the day.
+    staleTime: 5 * 60_000,
   })
 }
 

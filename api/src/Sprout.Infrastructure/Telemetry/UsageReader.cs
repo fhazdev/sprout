@@ -3,27 +3,18 @@ using System.Net.Http.Json;
 using System.Text.Json.Serialization;
 using Amazon.Budgets;
 using Amazon.Budgets.Model;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Sprout.Application.Abstractions;
-using Sprout.Infrastructure.Persistence;
 
 namespace Sprout.Infrastructure.Telemetry;
 
 internal sealed class UsageReader(
-    AppDbContext db,
     HttpClient neon,
     IAmazonBudgets budgets,
     IOptions<NeonOptions> neonOptions,
     IOptions<TelemetrySourceOptions> sourceOptions)
     : IUsageReader
 {
-    public async Task<long?> GetDatabaseBytesAsync(CancellationToken ct) =>
-        await db.Database
-            .SqlQuery<long>($"SELECT pg_database_size(current_database()) AS \"Value\"")
-            .TagWith("DatabaseSize")
-            .SingleAsync(ct);
-
     public async Task<NeonUsage?> GetNeonUsageAsync(CancellationToken ct)
     {
         var options = neonOptions.Value;

@@ -55,6 +55,14 @@ internal sealed partial class DayReport(DateTimeOffset startsAt)
             {
                 Add(line.At, TelemetryKind.ColdStart, "Neon", ms: connecting.GetDouble());
             }
+            else if (json.TryGetProperty("PageLoadMs", out var loading))
+            {
+                Add(line.At, TelemetryKind.PageLoad, "web", ms: loading.GetDouble());
+            }
+            else if (Text(json, "BrowserError") is { } type)
+            {
+                Add(line.At, TelemetryKind.BrowserError, type);
+            }
             else if (Text(json, "Exception") is { } exception && trace is not null)
             {
                 // The first line is the type, and the rest says where.

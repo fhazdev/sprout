@@ -33,6 +33,7 @@ public sealed class TelemetryJobHost : IAsyncDisposable
 
     private TelemetryJobHost(string connectionString)
     {
+        ConnectionString = connectionString;
         var settings = new Dictionary<string, string?>
         {
             ["ConnectionStrings:Sprout"] = connectionString,
@@ -60,6 +61,8 @@ public sealed class TelemetryJobHost : IAsyncDisposable
         services.ConfigureHttpClientDefaults(client => client.ConfigurePrimaryHttpMessageHandler(() => Neon));
         _services = services.BuildServiceProvider(validateScopes: true);
     }
+
+    public string ConnectionString { get; }
 
     public IConfiguration Configuration { get; }
 

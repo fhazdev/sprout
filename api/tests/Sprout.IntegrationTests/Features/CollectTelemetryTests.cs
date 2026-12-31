@@ -66,6 +66,21 @@ public sealed class CollectTelemetryTests(SproutApi api) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Page_loads_and_browser_errors_the_API_really_logs_are_counted()
+    {
+        var visitor = api.NewPerson();
+        await visitor.SendAsync(HttpMethod.Post, "page-loads", new { ms = 640 });
+        await visitor.SendAsync(HttpMethod.Post, "browser-errors", new { type = "TypeError", place = "index.js:1:2" });
+        _job.CloudWatch.AddApi("2027-03-09T10:15", [.. (await api.Logs.ForAsync(visitor)).Select(LogCapture.ToJson)]);
+
+        await _job.RunAsync();
+
+        (await TotalsAsync()).Where(total => total.Kind != TelemetryKind.Request)
+            .Select(total => (total.Kind, total.Name, total.Count, total.TotalMs))
+            .ShouldBe([(TelemetryKind.PageLoad, "web", 1, 640), (TelemetryKind.BrowserError, "TypeError", 1, 0)]);
+    }
+
+    [Fact]
     public async Task Each_hour_and_day_has_its_own_total()
     {
         _job.CloudWatch.AddApi("2027-03-08T23:59:59.999", Visit(ms: 4));

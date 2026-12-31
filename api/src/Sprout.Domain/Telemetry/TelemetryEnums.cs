@@ -20,6 +20,12 @@ public enum TelemetryKind
 
     /// <summary>Times an app was opened, by its version, such as "android/1.4.0".</summary>
     Client = 5,
+
+    /// <summary>Loading the web app in a browser, always called "web".</summary>
+    PageLoad = 6,
+
+    /// <summary>Errors in the web app, by their JavaScript type, such as "TypeError".</summary>
+    BrowserError = 7,
 }
 
 public enum TelemetryPeriod

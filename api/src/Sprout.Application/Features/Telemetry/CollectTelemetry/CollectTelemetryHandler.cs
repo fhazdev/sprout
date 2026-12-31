@@ -7,7 +7,9 @@ namespace Sprout.Application.Features.Telemetry.CollectTelemetry;
 internal sealed class CollectTelemetryHandler(
     IAppDbContext db,
     ILogArchive logs,
+    IDatabaseStats database,
     IUsageReader usage,
+    TelemetryCalendar calendar,
     IOptions<TelemetryJobOptions> options,
     TimeProvider clock,
     ILogger<CollectTelemetryHandler> logger)
@@ -16,11 +18,9 @@ internal sealed class CollectTelemetryHandler(
     /// <summary>How long totals by hour, and errors, are kept. Totals by day are kept for good.</summary>
     private const int DetailDays = 90;
 
-    private readonly TimeZoneInfo _timeZone = TimeZoneInfo.FindSystemTimeZoneById(options.Value.TimeZone);
-
     public async Task Handle(CollectTelemetryCommand command, CancellationToken ct = default)
     {
-        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), _timeZone).DateTime);
+        var today = calendar.DayOf(clock.GetUtcNow());
 
         // CloudWatch has already deleted part of the day before this one.
         var first = today.AddDays(1 - options.Value.LogRetentionDays);
@@ -35,14 +35,14 @@ internal sealed class CollectTelemetryHandler(
             }
         }
 
-        await DeleteOldDetailAsync(StartOf(today.AddDays(-DetailDays)), ct);
+        await DeleteOldDetailAsync(calendar.StartOf(today.AddDays(-DetailDays)), ct);
         await SaveUsageAsync(today.AddDays(-1), ct);
     }
 
     /// <summary>Saves a day in one go, so it is either complete or still missing.</summary>
     private async Task CollectAsync(DateOnly day, CancellationToken ct)
     {
-        var (from, to) = (StartOf(day), StartOf(day.AddDays(1)));
+        var (from, to) = (calendar.StartOf(day), calendar.StartOf(day.AddDays(1)));
         var report = new DayReport(from);
         await foreach (var line in logs.ReadAsync(LogSource.Api, from, to, ct))
         {
@@ -81,7 +81,7 @@ internal sealed class CollectTelemetryHandler(
     /// </summary>
     private async Task SaveUsageAsync(DateOnly yesterday, CancellationToken ct)
     {
-        var (databaseBytes, databaseFailure) = await TryAsync(usage.GetDatabaseBytesAsync);
+        var (databaseBytes, databaseFailure) = await TryAsync<long?>(async token => await database.GetBytesAsync(token));
         var (neon, neonFailure) = await TryAsync(usage.GetNeonUsageAsync);
         var (awsSpend, awsFailure) = await TryAsync(usage.GetAwsSpendAsync);
 
@@ -107,7 +107,4 @@ internal sealed class CollectTelemetryHandler(
             }
         }
     }
-
-    private DateTimeOffset StartOf(DateOnly day) =>
-        new(TimeZoneInfo.ConvertTimeToUtc(day.ToDateTime(TimeOnly.MinValue), _timeZone), TimeSpan.Zero);
 }

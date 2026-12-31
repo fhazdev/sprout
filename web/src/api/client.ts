@@ -1,4 +1,5 @@
 import { accessToken } from '@/auth/cognito'
+import type { RecordBrowserErrorRequest, RecordPageLoadRequest } from './types'
 
 /** The API's problem details (RFC 9457). API Gateway's own refusals have none of these fields. */
 interface Problem {
@@ -99,13 +100,23 @@ async function request<T>(
   return response.status === 204 ? (undefined as T) : response.json()
 }
 
-/** Counts a visit. It says nothing about who is visiting, and nobody is told if it fails. */
-export async function recordVisit(): Promise<void> {
-  // Signing in leaves the page, and keepalive lets this finish.
-  await fetch('/api/v1/visits', { method: 'POST', headers: CLIENT, keepalive: true }).catch(
-    () => {},
-  )
+/** Sends something that anyone can send. It says nothing about who they are, and nobody is told if it fails. */
+async function record(path: string, body?: object): Promise<void> {
+  await fetch(`/api/v1${path}`, {
+    method: 'POST',
+    headers: body ? { ...CLIENT, 'Content-Type': 'application/json' } : CLIENT,
+    body: body && JSON.stringify(body),
+    // Signing in leaves the page, and this lets it finish.
+    keepalive: true,
+  }).catch(() => {})
 }
+
+export const recordVisit = () => record('/visits')
+
+export const recordPageLoad = (pageLoad: RecordPageLoadRequest) => record('/page-loads', pageLoad)
+
+export const recordBrowserError = (error: RecordBrowserErrorRequest) =>
+  record('/browser-errors', error)
 
 export const api = {
   get: <T>(path: string, signal?: AbortSignal) => request<T>('GET', path, undefined, signal),

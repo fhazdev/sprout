@@ -24,7 +24,7 @@ test('the API refuses people who have not signed in', async ({ request }) => {
 
 test('the sign-in page leads to Google', async ({ page }) => {
   // This is not a visit, so it must not be counted as one.
-  await page.route('**/api/v1/visits', (route) => route.abort())
+  await page.route(/\/api\/v1\/(visits|page-loads|browser-errors)$/, (route) => route.abort())
   await page.goto('/')
   await page.getByRole('button', { name: 'Continue with Google' }).click()
 
