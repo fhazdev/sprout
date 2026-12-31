@@ -94,10 +94,12 @@ $env:Access__OwnerEmail = "you@example.com"; dotnet run --project api/src/Sprout
 
 ### Telemetry job
 
-This adds up dev's logs and saves the totals in your local database. It needs access to the dev AWS account: see [aws.md](docs/setup/aws.md).
+This adds up dev's logs and saves the totals in your local database. It needs access to the dev AWS account: see [aws.md](docs/setup/aws.md). The first two lines lend your AWS sign-in to this terminal, for as long as that sign-in lasts.
 
 ```powershell
-$env:AWS_PROFILE = "sprout-dev"; dotnet run --project api/src/Sprout.TelemetryJob
+$env:AWS_REGION = "us-west-2"
+aws configure export-credentials --profile sprout-dev --format powershell | Invoke-Expression
+dotnet run --project api/src/Sprout.TelemetryJob
 ```
 
 ### Android

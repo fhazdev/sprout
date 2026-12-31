@@ -10,7 +10,9 @@ using Sprout.Infrastructure;
 using Sprout.Infrastructure.Settings;
 
 // Adds up the API's logs once a day. See docs/plan.md, under "Telemetry".
-var builder = Host.CreateApplicationBuilder(args);
+// Its settings are beside the program, whichever folder it is started from.
+var builder = Host.CreateApplicationBuilder(
+    new HostApplicationBuilderSettings { Args = args, ContentRootPath = AppContext.BaseDirectory });
 
 await builder.Configuration.AddParameterStoreAsync();
 if (!builder.Environment.IsDevelopment())

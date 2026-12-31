@@ -9,6 +9,7 @@ using Amazon.Runtime;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Npgsql;
 using Sprout.Application;
 using Sprout.Application.Abstractions;
@@ -48,7 +49,7 @@ public sealed class TelemetryJobHost : IAsyncDisposable
         var services = new ServiceCollection();
         services.AddOptions<TelemetryJobOptions>().BindConfiguration("TelemetryJob");
         services
-            .AddLogging()
+            .AddLogging(logging => logging.AddProvider(Warnings))
             .AddSingleton<IConfiguration>(Configuration)
             .AddSingleton<TimeProvider>(Clock)
             .AddTelemetryJob()
@@ -69,6 +70,8 @@ public sealed class TelemetryJobHost : IAsyncDisposable
     public FakeBudgets Budgets { get; } = new();
 
     public FakeNeon Neon { get; } = new();
+
+    public WarningLog Warnings { get; } = new();
 
     public static async Task<TelemetryJobHost> StartAsync(SproutApi api)
     {
@@ -114,6 +117,7 @@ public sealed class TelemetryJobHost : IAsyncDisposable
         CloudWatch.Dispose();
         Budgets.Dispose();
         Neon.Dispose();
+        Warnings.Dispose();
     }
 
     public sealed class FakeClock : TimeProvider
@@ -125,6 +129,33 @@ public sealed class TelemetryJobHost : IAsyncDisposable
 
     public static DateTimeOffset At(string time) =>
         DateTimeOffset.Parse(time, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);
+
+    /// <summary>Keeps the job's warnings.</summary>
+    public sealed class WarningLog : ILoggerProvider, ILogger
+    {
+        public List<string> Messages { get; } = [];
+
+        public ILogger CreateLogger(string categoryName) => this;
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => logLevel == LogLevel.Warning;
+
+        public void Log<TState>(
+            LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter)
+        {
+            if (IsEnabled(logLevel))
+            {
+                Messages.Add(formatter(state, exception));
+            }
+        }
+
+        public void Dispose()
+        {
+        }
+    }
 
     /// <summary>Answers with two lines at a time, and an empty page first, as CloudWatch may.</summary>
     public sealed class FakeCloudWatch() : AmazonCloudWatchLogsClient(new AnonymousAWSCredentials(), RegionEndpoint.USWest2)

@@ -64,20 +64,29 @@ internal sealed partial class DayReport
     }
 
     /// <summary>Add these after the API's, to tell which requests never reached it.</summary>
-    public void AddGatewayLine(LogLine line) => Read(line, json =>
+    public void AddGatewayLine(LogLine line)
     {
-        // API Gateway writes every value as text, and "-" for one that is missing.
-        var id = Given("requestId");
-        if (int.TryParse(Given("status"), CultureInfo.InvariantCulture, out var status)
-            && status >= 400 && (id is null || !_answeredByApi.Contains(id)))
+        if (!line.Text.StartsWith('{'))
         {
-            _ = double.TryParse(Given("ms"), CultureInfo.InvariantCulture, out var ms);
-            var code = Given("refusal")?.ToLowerInvariant() ?? "no_answer";
-            _requests.Add(new(line.At, Given("route") ?? "unknown", status, code, ms, null, id));
+            // AWS writes a line of its own, as text, to try out its access when the gateway's settings change.
+            return;
         }
 
-        string? Given(string name) => Text(json, name) is { } value and not "-" ? value : null;
-    });
+        Read(line, json =>
+        {
+            // API Gateway writes every value as text, and "-" for one that is missing.
+            var id = Given("requestId");
+            if (int.TryParse(Given("status"), CultureInfo.InvariantCulture, out var status)
+                && status >= 400 && (id is null || !_answeredByApi.Contains(id)))
+            {
+                _ = double.TryParse(Given("ms"), CultureInfo.InvariantCulture, out var ms);
+                var code = Given("refusal")?.ToLowerInvariant() ?? "no_answer";
+                _requests.Add(new(line.At, Given("route") ?? "unknown", status, code, ms, null, id));
+            }
+
+            string? Given(string name) => Text(json, name) is { } value and not "-" ? value : null;
+        });
+    }
 
     public (IReadOnlyCollection<TelemetryTotal> Totals, IReadOnlyCollection<TelemetryError> Errors) Finish()
     {

@@ -79,30 +79,29 @@ internal sealed class CollectTelemetryHandler(
     /// </summary>
     private async Task SaveUsageAsync(DateOnly yesterday, CancellationToken ct)
     {
-        List<Exception> failures = [];
-        var databaseBytes = await TryAsync(usage.GetDatabaseBytesAsync);
-        var neon = await TryAsync(usage.GetNeonUsageAsync);
-        var awsSpend = await TryAsync(usage.GetAwsSpendAsync);
+        var (databaseBytes, databaseFailure) = await TryAsync(usage.GetDatabaseBytesAsync);
+        var (neon, neonFailure) = await TryAsync(usage.GetNeonUsageAsync);
+        var (awsSpend, awsFailure) = await TryAsync(usage.GetAwsSpendAsync);
 
         var day = await db.TelemetryDays.TagWith("Yesterday").SingleAsync(saved => saved.Day == yesterday, ct);
         day.SetUsage(databaseBytes, neon?.ComputeSeconds, neon?.StorageBytes, awsSpend);
         await db.SaveChangesAsync(ct);
 
-        if (failures.Count > 0)
+        Exception[] failures = [.. new[] { databaseFailure, neonFailure, awsFailure }.OfType<Exception>()];
+        if (failures.Length > 0)
         {
             throw new AggregateException("The totals were saved, but not every usage figure could be read.", failures);
         }
 
-        async Task<T?> TryAsync<T>(Func<CancellationToken, Task<T?>> read)
+        async Task<(T? Value, Exception? Failure)> TryAsync<T>(Func<CancellationToken, Task<T?>> read)
         {
             try
             {
-                return await read(ct);
+                return (await read(ct), null);
             }
             catch (Exception exception) when (!ct.IsCancellationRequested)
             {
-                failures.Add(exception);
-                return default;
+                return (default, exception);
             }
         }
     }

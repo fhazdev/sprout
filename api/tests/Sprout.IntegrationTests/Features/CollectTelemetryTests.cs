@@ -174,6 +174,20 @@ public sealed class CollectTelemetryTests(SproutApi api) : IAsyncLifetime
 
         var total = (await TotalsAsync()).ShouldHaveSingleItem();
         (total.Kind, total.Name, total.Count, total.TotalMs).ShouldBe((TelemetryKind.ColdStart, "Lambda", 1, 812.34));
+        _job.Warnings.Messages.ShouldBe(["2 log lines on 2027-03-09 could not be read"]);
+    }
+
+    [Fact]
+    public async Task A_line_AWS_writes_to_the_gateways_log_is_not_a_broken_one()
+    {
+        _job.CloudWatch.AddGateway(
+            "2027-03-09T10:00",
+            "Permissions are set correctly to allow AWS CloudWatch Logs to write into your logs while creating a subscription.");
+
+        await _job.RunAsync();
+
+        (await TotalsAsync()).ShouldBeEmpty();
+        _job.Warnings.Messages.ShouldBeEmpty();
     }
 
     [Fact]
