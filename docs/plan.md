@@ -389,6 +389,6 @@ These need account access or payment, so they cannot be automated:
 - [x] Create the AWS Organization and the two member accounts: [setup/aws.md](setup/aws.md)
 - [x] Set up dev, including its Google OAuth client and DNS records: [setup/aws.md](setup/aws.md#2-choose-the-account)
 - [x] Let GitHub deploy to dev: [setup/aws.md](setup/aws.md#8-let-github-deploy)
-- [ ] Set up prod in the same way, in milestone 4
-- [ ] Create a Neon API key for usage figures, and save it for dev and prod: [setup/neon.md](setup/neon.md#8-create-an-api-key-for-usage-figures)
-- [ ] Confirm the alert emails from AWS. No alarm emails arrive until you accept the subscription
+- [x] Set up prod in the same way, in milestone 4
+- [x] Create a Neon API key for usage figures, and save it for dev and prod: [setup/neon.md](setup/neon.md#8-create-an-api-key-for-usage-figures)
+- [x] Confirm the alert emails from AWS. No alarm emails arrive until you accept the subscription

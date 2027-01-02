@@ -107,13 +107,40 @@ Back up before any migration that changes or removes data, and about once a mont
 
 **Before a migration:** in the Neon Console, open **Backup & Restore** on the `production` branch and click **Create snapshot**. The free plan keeps one manual snapshot, so delete the old one first.
 
-**To keep a copy outside Neon:** use `pg_dump` with the **Prod migrations** connection, in the `postgresql://` format Neon shows. With Docker running, open a terminal in a private folder outside this repo:
+**To keep a copy outside Neon:** with Docker running, open a terminal in a private folder outside this repo. When asked, paste the **Prod migrations** connection, in the `postgresql://` format Neon shows. What you paste is hidden, and is not kept in your command history.
 
 ```powershell
-docker run --rm -v "${PWD}:/backup" postgres:18 pg_dump -Fc -v -d "<connection string>" -f /backup/sprout-YYYY-MM-DD.dump
+$env:SPROUT_DB = Read-Host "Prod migrations" -MaskInput
+$file = "sprout-$(Get-Date -Format yyyy-MM-dd).dump"
+docker run --rm -e SPROUT_DB -v "${PWD}:/backup" postgres:18 sh -c "pg_dump -Fc -d `"`$SPROUT_DB`" -f /backup/$file"
 ```
 
 The file contains real data, so never commit it. `.gitignore` blocks `*.dump` files as a safety net.
+
+### Test a backup
+
+This restores the file into a temporary database on your computer. Prod is not touched. Use the same terminal, or set `$file` to the backup's name.
+
+```powershell
+docker run -d --rm --name sprout-restore -e POSTGRES_PASSWORD=restore -v "${PWD}:/backup" postgres:18
+Start-Sleep 10 # Postgres takes a few seconds to start
+docker exec sprout-restore createdb -U postgres sprout
+docker exec sprout-restore pg_restore -U postgres -d sprout --no-owner --no-acl --exit-on-error "/backup/$file"
+docker exec sprout-restore psql -U postgres -d sprout -c "SELECT (SELECT count(*) FROM users) AS users, (SELECT count(*) FROM todo_lists) AS lists, (SELECT count(*) FROM todo_items) AS items"
+docker stop sprout-restore # also deletes the temporary database
+```
+
+It worked if there are no errors, and the same `SELECT` gives the same numbers in Neon's SQL Editor on `production`.
+
+### Restore production from a file
+
+**This replaces everything in prod with what is in the file.** For something that went wrong in the last 6 hours, use **Backup & Restore** in Neon instead. Otherwise, create a snapshot first, set `$env:SPROUT_DB` and `$file` as above, then run:
+
+```powershell
+docker run --rm -e SPROUT_DB -v "${PWD}:/backup" postgres:18 sh -c "pg_restore --clean --if-exists --no-owner --no-acl --single-transaction -d `"`$SPROUT_DB`" /backup/$file"
+```
+
+If anything fails, nothing is changed. Don't do this if a migration has run since the file was made, because the tables would no longer match. Restore the file into a temporary database as above, and copy across what you need.
 
 ## 8. Create an API key for usage figures
 
